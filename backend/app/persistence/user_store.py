@@ -142,7 +142,10 @@ class UserStore:
     ) -> UserRecord:
         """Create or refresh a local profile keyed by the verified Supabase user id.
 
-        Never stores a password — credentials live in Supabase Auth only.
+        Never stores a usable password — credentials live in the identity provider.
+        ``users.password_hash`` is NOT NULL on existing databases, so externally
+        authenticated users store the same empty-string sentinel as guests; password
+        login rejects it because the check requires a truthy hash.
         """
         created = utcnow()
         email_norm = (email or f"{user_id}@users.supabase").strip().lower()
@@ -159,7 +162,7 @@ class UserStore:
                         display_name = COALESCE(?, display_name),
                         avatar_url = COALESCE(?, avatar_url),
                         auth_provider = COALESCE(?, auth_provider),
-                        password_hash = NULL
+                        password_hash = ''
                     WHERE id = ?
                     """,
                     (
@@ -187,7 +190,7 @@ class UserStore:
                         INSERT INTO users (
                             id, email, password_hash, display_name, avatar_url,
                             auth_provider, created_at
-                        ) VALUES (?, ?, NULL, ?, ?, ?, ?)
+                        ) VALUES (?, ?, '', ?, ?, ?, ?)
                         """,
                         (
                             user_id,
