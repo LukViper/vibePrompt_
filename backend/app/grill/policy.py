@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 from app.config import ReviewIntensity
+from app.grill.modes import is_contradiction_heavy
 from app.projects.models import MessageIntent, ProjectState
 
 
@@ -138,10 +139,17 @@ def decide_review_policy(
             MessageIntent.CLARIFICATION,
         }
 
+    # Competing claims / budget-vs-API / stretch-scope briefs need two-model scrutiny
+    if is_contradiction_heavy(text):
+        material = True
+
     # Two-model critic only when material AND intensity is not low
     if material and critic_available and intensity != "low":
         action = ReviewAction.REASSESS if intent == MessageIntent.EVIDENCE else ReviewAction.TWO_MODEL
-        return PolicyDecision(action, f"material:{intent.value}:intensity={intensity}", intent)
+        reason = f"material:{intent.value}:intensity={intensity}"
+        if is_contradiction_heavy(text):
+            reason += ":contradiction_heavy"
+        return PolicyDecision(action, reason, intent)
 
     # All other substantive messages invoke the primary LLM (including low intensity)
     return PolicyDecision(

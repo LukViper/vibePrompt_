@@ -97,6 +97,35 @@ _FOLLOW_UP = re.compile(
     r"the second|option \d)\b",
     re.I,
 )
+# Confused / multi-claim briefs that need fail-closed review without saying "grill"
+_CONTRADICTION_HEAVY = re.compile(
+    r"\bisn'?t\b.{0,80}\b(also|optimal|better|fine)\b|"
+    r"\bor am i overcomplicating\b|"
+    r"\bi keep changing my mind\b|"
+    r"\bgrill me\b|"
+    r"\b(be honest|if i'?m being unrealistic|cut the fancy)\b|"
+    r"\b(no paid|free only|colab only|no budget|budget is (basically )?free)\b.{0,100}"
+    r"\b(rag|llm|openai|api|transformer)\b|"
+    r"\b(rag|openai|transformer|llm)\b.{0,100}"
+    r"\b(no paid|free|tf[- ]?idf|classical|bag[- ]of[- ]words)\b|"
+    r"\b(speech[- ]to[- ]text|multilingual|nepali).{0,100}"
+    r"\b(evenings|few weeks|3 weeks|cut|unrealistic|stretch)\b|"
+    r"\b(friend already did|done to death|everyone (says|does))\b",
+    re.I | re.S,
+)
+_OBJECTIVE_PIVOT = re.compile(
+    r"\b(feels kinda|done to death|pick one path|just pick|"
+    r"lock (a |the )?simple plan|instead of|"
+    r"not sentiment|skip sentiment|change (the |my )?direction|"
+    r"different (project|idea)|new direction)\b|"
+    r"\bisn'?t\b.{0,60}\balso\b",
+    re.I | re.S,
+)
+_CONFIRM_OBJECTIVE = re.compile(
+    r"^\s*(yes|yeah|yep|ok|okay|sure|go with that|sounds good|let'?s do that|"
+    r"lock it|that one|confirmed?)\b",
+    re.I,
+)
 
 
 def parse_mode(value: str | BehaviouralMode | None) -> BehaviouralMode | None:
@@ -126,6 +155,27 @@ def parse_mode(value: str | BehaviouralMode | None) -> BehaviouralMode | None:
         "troubleshoot": BehaviouralMode.DEBUG,
     }
     return aliases.get(normalized)
+
+
+def is_contradiction_heavy(message: str) -> bool:
+    """True when the brief juggles competing claims, budgets, or stretch scope."""
+    text = (message or "").strip()
+    if len(text) < 40:
+        return False
+    return bool(_CONTRADICTION_HEAVY.search(text))
+
+
+def signals_objective_pivot(message: str) -> bool:
+    """True when the user is rejecting / replacing the prior project direction."""
+    return bool(_OBJECTIVE_PIVOT.search((message or "").strip()))
+
+
+def signals_objective_confirmation(message: str) -> bool:
+    """Short affirmative that can accept a pending 'Confirm updated objective' question."""
+    text = (message or "").strip()
+    if len(text) > 80:
+        return False
+    return bool(_CONFIRM_OBJECTIVE.match(text))
 
 
 def detect_behavioural_mode(
@@ -160,6 +210,14 @@ def detect_behavioural_mode(
     if sticky and len(text) < 100 and sticky != BehaviouralMode.EXPLORE:
         if not text.endswith("?") or sticky == BehaviouralMode.PLAN:
             return sticky
+
+    # Auto-promote confused / multi-claim briefs into REVIEW so critic + fail-closed gate run
+    if is_contradiction_heavy(text) and sticky in (
+        None,
+        BehaviouralMode.EXPLORE,
+        BehaviouralMode.PLAN,
+    ):
+        return BehaviouralMode.REVIEW
 
     if sticky:
         return sticky

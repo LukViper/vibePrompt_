@@ -54,6 +54,20 @@ def _already_has_question(project: ProjectState, text: str) -> bool:
     return any(q.text.lower() == needle for q in project.open_questions)
 
 
+def _pending_objective_confirmation(project: ProjectState, cleaned: str) -> bool:
+    """True if an open question already asks to confirm this exact objective."""
+    needle = f"confirm updated objective: {cleaned}".lower()
+    return any((q.text or "").lower().strip() == needle for q in project.open_questions)
+
+
+def _clear_objective_confirm_questions(project: ProjectState) -> None:
+    project.open_questions = [
+        q
+        for q in project.open_questions
+        if not (q.text or "").lower().startswith("confirm updated objective:")
+    ]
+
+
 def _sync_tech_stack(project: ProjectState) -> None:
     project.tech_stack = stack_from_selections(project.technology_selections)
 
@@ -121,7 +135,12 @@ def apply_state_patch(
         if cleaned and not project.objective:
             project.objective = cleaned
         elif cleaned and project.objective and cleaned.lower() != project.objective.lower():
-            if "objective" not in blocked_fields:
+            replace = bool(patch.replace_objective) or allow_contradictions
+            pending_confirm = _pending_objective_confirmation(project, cleaned)
+            if replace or pending_confirm:
+                project.objective = cleaned
+                _clear_objective_confirm_questions(project)
+            elif "objective" not in blocked_fields:
                 q = f"Confirm updated objective: {cleaned}"
                 if not _already_has_question(project, q):
                     project.open_questions.append(OpenQuestion(text=q, priority="high"))
@@ -130,10 +149,24 @@ def apply_state_patch(
         cleaned = _clean_text(patch.description, max_len=2000)
         if cleaned and not project.description:
             project.description = cleaned
+        elif (
+            cleaned
+            and project.description
+            and cleaned.lower() != project.description.lower()
+            and (bool(patch.replace_objective) or allow_contradictions)
+        ):
+            project.description = cleaned
 
     if patch.problem_statement:
         cleaned = _clean_text(patch.problem_statement, max_len=2000)
         if cleaned and not project.problem_statement:
+            project.problem_statement = cleaned
+        elif (
+            cleaned
+            and project.problem_statement
+            and cleaned.lower() != project.problem_statement.lower()
+            and (bool(patch.replace_objective) or allow_contradictions)
+        ):
             project.problem_statement = cleaned
 
     if patch.intended_users:

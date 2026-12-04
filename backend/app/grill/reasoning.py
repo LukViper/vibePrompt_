@@ -411,6 +411,93 @@ def stage_requirement_contradictions(
             )
         )
 
+    # Free / no-paid budget vs LLM / RAG / OpenAI dependency
+    if _has_any(
+        blob,
+        (
+            "no paid",
+            "free only",
+            "colab only",
+            "no budget",
+            "budget is free",
+            "budget is basically free",
+            "no openai",
+        ),
+    ) and _has_any(blob, ("rag", "openai", "gpt-", "llm", "chatbot over", "paid api")):
+        findings.append(
+            ContradictionFinding(
+                kind=ContradictionKind.BUDGET,
+                statements=[
+                    "Free / no-paid-API budget",
+                    "RAG or hosted LLM dependency implied",
+                ],
+                why="Hosted LLM/RAG usually needs paid or quota-limited APIs; that conflicts with a free-only constraint.",
+                severity=Severity.HIGH.value,
+                consequence="Demo dies at presentation when quota/keys are missing, or scope silently expands.",
+                resolution="Use classical retrieval (TF-IDF) + local/free models, or explicitly budget for one free-tier API.",
+            )
+        )
+
+    # Short timeline / evenings vs stretch multimodal scope
+    if _has_any(
+        blob, ("few weeks", "3 weeks", "three weeks", "evenings", "after class", "solo")
+    ) and _has_any(
+        blob,
+        (
+            "speech-to-text",
+            "speech to text",
+            "multilingual",
+            "nepali",
+            "and multilingual",
+            "add both",
+        ),
+    ):
+        findings.append(
+            ContradictionFinding(
+                kind=ContradictionKind.OPERATIONAL,
+                statements=[
+                    "Short part-time timeline",
+                    "Speech and/or multilingual stretch features",
+                ],
+                why="STT and multilingual quality are multi-week workstreams on their own for a student MVP.",
+                severity=Severity.HIGH.value,
+                consequence="Core demo unfinished; wow-factor features half-broken.",
+                resolution="Lock a single-language text MVP; park STT/multilingual as explicit stretch goals.",
+            )
+        )
+
+    # Competing approaches without a locked choice
+    competing = sum(
+        1
+        for cue in (
+            "sentiment",
+            "rag",
+            "tf-idf",
+            "tfidf",
+            "bag-of-words",
+            "transformer",
+            "chatbot",
+            "summar",
+        )
+        if cue in blob
+    )
+    if competing >= 3 and _has_any(
+        blob, ("confused", "lost", "changing my mind", "isn't", "or ", "also optimal")
+    ):
+        findings.append(
+            ContradictionFinding(
+                kind=ContradictionKind.POTENTIAL,
+                statements=[
+                    "Multiple NLP approaches under consideration",
+                    "No single locked product direction yet",
+                ],
+                why="Indecision across sentiment/RAG/classical/search paths blocks a coherent MVP and stack.",
+                severity=Severity.MEDIUM.value,
+                consequence="Scattered implementation and a portfolio that looks unfinished.",
+                resolution="Pick one demoable path now; reject the others explicitly in scope-out.",
+            )
+        )
+
     return _severity_cap(findings, keep_low_if_empty=True)
 
 

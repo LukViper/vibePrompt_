@@ -20,6 +20,8 @@ from app.grill.modes import (
     MODE_LABELS,
     resolve_project_mode,
     should_run_critic,
+    signals_objective_confirmation,
+    signals_objective_pivot,
     temperature_for_mode,
 )
 from app.grill.policy import ReviewAction, decide_review_policy
@@ -394,12 +396,72 @@ class GrillEngine:
         critic_outcome: CriticOutcome | None = None
         critic_notes: str | None = None
 
+        if metrics.offline_review:
+            metrics.limitations.append(
+                "Offline heuristic review — findings are deterministic heuristics, not live model output."
+            )
+
+        # Mentor first — seeds deterministic findings so critic is not short-circuited by empty primary.
+        reply_before = analysis.reply or ""
+        if assembled.diagnostics is not None:
+            assembled.diagnostics.reply_before_postprocess = reply_before
+        try:
+            enriched_reply, enriched_findings, enriched_patch, mentor = (
+                merge_reasoning_into_analysis(
+                    analysis.reply or "",
+                    project,
+                    content,
+                    mode=mode,
+                    existing_findings=list(candidates),
+                    existing_patch=analysis.state_patch,
+                )
+            )
+            analysis = PrimaryAnalysis(
+                reply=enriched_reply,
+                intent=analysis.intent,
+                findings=analysis.findings,
+                most_important_question=analysis.most_important_question
+                or (
+                    mentor.recommendation.required_decision
+                    if mentor.recommendation
+                    else None
+                ),
+                state_patch=enriched_patch,
+                raw_notes=analysis.raw_notes,
+            )
+            candidates = enriched_findings
+            _ = mentor
+        except Exception:
+            pass
+
+        # User pivoted / confirmed a new objective — allow overwrite instead of write-once stall.
+        patch = analysis.state_patch
+        if patch.objective and (
+            signals_objective_pivot(content)
+            or (
+                signals_objective_confirmation(content)
+                and any(
+                    (q.text or "").lower().startswith("confirm updated objective:")
+                    for q in project.open_questions
+                )
+            )
+        ):
+            patch = patch.model_copy(update={"replace_objective": True})
+            analysis = PrimaryAnalysis(
+                reply=analysis.reply,
+                intent=analysis.intent,
+                findings=analysis.findings,
+                most_important_question=analysis.most_important_question,
+                state_patch=patch,
+                raw_notes=analysis.raw_notes,
+            )
+
         # Critic only in REVIEW (incl. legacy grill_review) — never for explore/plan/build.
         should_critic = (
             should_run_critic(mode)
             and policy.action in (ReviewAction.TWO_MODEL, ReviewAction.REASSESS)
             and critic_available
-            and self._findings_warrant_critic(candidates, project, policy.action)
+            and self._findings_warrant_critic(candidates, project, policy.action, mode=mode)
         )
 
         if should_critic and critic is not None:
@@ -443,11 +505,6 @@ class GrillEngine:
                 "Independent critic not configured or disabled; primary-only review."
             )
 
-        if metrics.offline_review:
-            metrics.limitations.append(
-                "Offline heuristic review — findings are deterministic heuristics, not live model output."
-            )
-
         readiness_preview = assess_readiness(project)
         validation = validate_analysis_for_mode(
             analysis,
@@ -466,40 +523,6 @@ class GrillEngine:
                 state_patch=analysis.state_patch,
                 raw_notes=analysis.raw_notes,
             )
-
-        # Mentor reasoning pipeline (deterministic stages) — enriches reply/findings;
-        # never confirms decisions on the user's behalf.
-        reply_before = analysis.reply or ""
-        if assembled.diagnostics is not None:
-            assembled.diagnostics.reply_before_postprocess = reply_before
-        try:
-            enriched_reply, enriched_findings, enriched_patch, mentor = (
-                merge_reasoning_into_analysis(
-                    analysis.reply or "",
-                    project,
-                    content,
-                    mode=mode,
-                    existing_findings=list(candidates),
-                    existing_patch=analysis.state_patch,
-                )
-            )
-            analysis = PrimaryAnalysis(
-                reply=enriched_reply,
-                intent=analysis.intent,
-                findings=analysis.findings,
-                most_important_question=analysis.most_important_question
-                or (
-                    mentor.recommendation.required_decision
-                    if mentor.recommendation
-                    else None
-                ),
-                state_patch=enriched_patch,
-                raw_notes=analysis.raw_notes,
-            )
-            candidates = enriched_findings
-            _ = mentor
-        except Exception:
-            pass
         if assembled.diagnostics is not None:
             assembled.diagnostics.reply_after_postprocess = analysis.reply or ""
 
@@ -790,17 +813,28 @@ class GrillEngine:
         candidates: list[CandidateFinding],
         project: ProjectState,
         action: ReviewAction,
+        *,
+        mode: BehaviouralMode | None = None,
     ) -> bool:
         if action == ReviewAction.REASSESS:
             return True
-        if not candidates:
-            return False
-        sev = {c.severity.lower() for c in candidates}
-        if sev & {"critical", "high"}:
+        if candidates:
+            sev = {c.severity.lower() for c in candidates}
+            if sev & {"critical", "high"}:
+                return True
+            if self.settings.review_intensity == "high":
+                return True
             return True
-        if self.settings.review_intensity == "high":
+        # Empty after mentor: still run critic in REVIEW two-model so it can add_risk
+        # on contradiction-heavy / material briefs instead of silently skipping.
+        if (
+            action == ReviewAction.TWO_MODEL
+            and mode is not None
+            and should_run_critic(mode)
+            and (bool(project.objective) or len(project.messages) >= 2)
+        ):
             return True
-        return True
+        return False
 
     def _skill_knowledge_block(
         self, behavioural_mode: BehaviouralMode, user_message: str

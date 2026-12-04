@@ -83,6 +83,8 @@ class StatePatch(BaseModel):
     """Proposed project-state updates. Backend validates before applying."""
 
     objective: str | None = None
+    # When true, overwrite an existing objective (user pivoted / confirmed replacement)
+    replace_objective: bool | None = None
     description: str | None = None
     problem_statement: str | None = None
     intended_users: list[str] | None = None

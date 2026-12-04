@@ -56,6 +56,7 @@ PRIMARY_SCHEMA_HINT = """Return JSON with this shape:
   "most_important_question": "string or null",
   "state_patch": {
     "objective": null,
+    "replace_objective": null,
     "description": null,
     "problem_statement": null,
     "intended_users": null,
@@ -86,14 +87,16 @@ PRIMARY_SCHEMA_HINT = """Return JSON with this shape:
 }
 tech_stack must list concrete single technologies (e.g. "PostgreSQL"), never "A or B".
 Set replace_technology=true only when the user explicitly replaces an established choice.
+Set replace_objective=true when the user clearly pivots away from a prior objective (rejects it, picks a different path, or confirms a replacement).
 architecture_notes_mode: "append" | "replace" | null (null=safe auto merge; never silent overwrite).
 Severity guide: critical=blocks safe implementation; high=must decide before building; medium=important risk; low=advisory.
-Empty findings is valid and preferred outside REVIEW mode unless a material risk appears.
+Empty findings are OK only during early discovery before an objective exists.
+Once an objective, stack, scope, budget, or timeline claim exists, emit findings for unverified architecture, free-vs-paid API, dual-approach, or unrealistic stretch-scope risks — even outside REVIEW.
 Update state_patch only with newly confirmed information — do not duplicate existing context.
 Mark rejected ideas via add_rejected_approaches with {approach, reason}.
 Decision status values: confirmed | provisionally_accepted | proposed | unverified | rejected | resolved.
 Mentor suggestions must use status=proposed (never confirmed). Never silently overwrite a confirmed decision — use replace=true only after explicit user acceptance.
-In EXPLORE mode, prefer add_assumptions / add_open_questions over add_decisions for speculative ideas.
+In EXPLORE mode before an objective is set, prefer add_assumptions / add_open_questions over add_decisions.
 Do not invent contradictions. Prefer a recommendation over endless options when information suffices."""
 
 
@@ -127,11 +130,13 @@ def mode_instructions(mode: BehaviouralMode | str) -> str:
 INTENSITY_INSTRUCTIONS = {
     "low": """REVIEW INTENSITY: LOW
 Still answer the user's question helpfully and maintain project continuity.
-Challenge only clear, high-impact risks. Prefer empty findings unless something is clearly unsafe or contradictory.
+Challenge clear, high-impact risks (budget vs paid APIs, dual stacks, unrealistic stretch scope).
+Empty findings only when no material risk is present.
 Do not invent objections. Keep critical feedback brief.""",
     "normal": """REVIEW INTENSITY: NORMAL
 Answer substantively. Challenge material risks and unsupported claims with evidence from project context.
-Emit findings for material concerns only — do not manufacture criticism.""",
+Emit findings for unverified architecture, free-vs-paid dependencies, competing approaches, and timeline risk.
+Do not manufacture criticism for sound, well-supported decisions.""",
     "high": """REVIEW INTENSITY: HIGH
 Answer substantively and evaluate alternatives more deeply.
 Surface more assumptions to verify and rank risks carefully.
