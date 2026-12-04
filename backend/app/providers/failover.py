@@ -23,9 +23,16 @@ PROVIDER_DISPLAY = {
     "gemini": "Gemini",
     "openrouter": "OpenRouter",
     "groq": "Groq",
+    "qwen": "Qwen",
     "offline": "offline",
     "mock": "offline",
 }
+
+# Providers that may appear in PRIMARY_PROVIDER_ORDER / CRITIC_PROVIDER_ORDER.
+ALLOWED_PROVIDERS = frozenset({"gemini", "openrouter", "groq", "qwen"})
+
+# Independent critic: Gemini has no critique path; OpenRouter is primary-only today.
+CRITIC_ELIGIBLE_PROVIDERS = frozenset({"groq", "qwen"})
 
 
 @dataclass
@@ -105,11 +112,10 @@ def normalize_provider_order(raw: str | list[str], *, default: list[str]) -> lis
     else:
         names = [str(p).strip().lower() for p in raw if str(p).strip()]
 
-    allowed = {"gemini", "openrouter", "groq"}
     ordered: list[str] = []
     seen: set[str] = set()
     for name in names:
-        if name not in allowed:
+        if name not in ALLOWED_PROVIDERS:
             logger.warning("Ignoring unknown provider in failover order: %s", name)
             continue
         if name in seen:

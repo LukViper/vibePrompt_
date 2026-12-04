@@ -15,6 +15,7 @@ ReviewIntensity = Literal["low", "normal", "high"]
 AppEnvironment = Literal["development", "production"]
 
 DEFAULT_PRIMARY_PROVIDER_ORDER = ["gemini", "openrouter", "groq"]
+DEFAULT_CRITIC_PROVIDER_ORDER = ["groq", "qwen"]
 
 # Packaged defaults that must never be used when APP_ENV=production
 INSECURE_JWT_SECRETS = frozenset(
@@ -104,6 +105,8 @@ class Settings(BaseSettings):
 
     # Failover / orchestration
     primary_provider_order: str = "gemini,openrouter,groq"
+    # First available eligible critic wins (groq/qwen today; gemini/openrouter skipped).
+    critic_provider_order: str = "groq,qwen"
     critic_enabled: bool = True
     review_intensity: ReviewIntensity = "normal"
     provider_timeout_seconds: float = 30.0
@@ -364,6 +367,13 @@ class Settings(BaseSettings):
         )
 
     @property
+    def critic_order_list(self) -> list[str]:
+        return normalize_provider_order(
+            self.critic_provider_order,
+            default=DEFAULT_CRITIC_PROVIDER_ORDER,
+        )
+
+    @property
     def gemini_configured(self) -> bool:
         return bool(self.gemini_api_key.strip())
 
@@ -379,23 +389,33 @@ class Settings(BaseSettings):
     def qwen_configured(self) -> bool:
         return bool(self.qwen_api_key.strip())
 
+    def _provider_has_credentials(self, name: str) -> bool:
+        return {
+            "gemini": self.gemini_configured,
+            "openrouter": self.openrouter_configured,
+            "groq": self.groq_configured,
+            "qwen": self.qwen_configured,
+        }.get(name, False)
+
     @property
     def primary_configured(self) -> bool:
         """True if any external primary-chain provider has credentials."""
         if self.demo_mode:
             return False
         return any(
-            {
-                "gemini": self.gemini_configured,
-                "openrouter": self.openrouter_configured,
-                "groq": self.groq_configured,
-            }.get(name, False)
-            for name in self.provider_order_list
+            self._provider_has_credentials(name) for name in self.provider_order_list
         )
 
     @property
     def critic_configured(self) -> bool:
-        return self.groq_configured and self.critic_enabled
+        if not self.critic_enabled:
+            return False
+        from app.providers.failover import CRITIC_ELIGIBLE_PROVIDERS
+
+        return any(
+            name in CRITIC_ELIGIBLE_PROVIDERS and self._provider_has_credentials(name)
+            for name in self.critic_order_list
+        )
 
     @property
     def free_tier_ready(self) -> bool:
@@ -418,6 +438,7 @@ class Settings(BaseSettings):
             "critic_enabled": self.critic_enabled,
             "review_intensity": self.review_intensity,
             "provider_order": self.provider_order_list,
+            "critic_provider_order": self.critic_order_list,
             "gemini_configured": self.gemini_configured and not self.demo_mode,
             "openrouter_configured": self.openrouter_configured and not self.demo_mode,
             "groq_configured": self.groq_configured and not self.demo_mode,
@@ -431,10 +452,24 @@ class Settings(BaseSettings):
             ),
             "primary_model": self.gemini_model if self.gemini_configured else None,
             "openrouter_model": self.openrouter_model if self.openrouter_configured else None,
-            "critic_model": self.groq_model if self.critic_configured else None,
+            "critic_model": self._critic_model_label(),
             "gemini_model": self.gemini_model if self.gemini_configured else None,
             "groq_model": self.groq_model if self.groq_configured else None,
         }
+
+    def _critic_model_label(self) -> str | None:
+        if not self.critic_configured:
+            return None
+        from app.providers.failover import CRITIC_ELIGIBLE_PROVIDERS
+
+        for name in self.critic_order_list:
+            if name not in CRITIC_ELIGIBLE_PROVIDERS:
+                continue
+            if name == "groq" and self.groq_configured:
+                return self.groq_model
+            if name == "qwen" and self.qwen_configured:
+                return self.free_tier_model
+        return None
 
     def admin_free_tier_config(self) -> dict[str, object]:
         """Admin-safe free-tier config (no platform API key)."""

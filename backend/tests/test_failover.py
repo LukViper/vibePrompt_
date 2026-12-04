@@ -381,9 +381,9 @@ async def test_12_timeout_budget_prevents_unbounded_waiting():
 
 def test_13_normalize_order_dedupes_and_validates():
     assert normalize_provider_order(
-        "gemini, groq, gemini, unknown, openrouter",
+        "gemini, groq, gemini, unknown, openrouter, qwen",
         default=["gemini", "openrouter", "groq"],
-    ) == ["gemini", "groq", "openrouter"]
+    ) == ["gemini", "groq", "openrouter", "qwen"]
     assert normalize_provider_order("", default=["gemini", "openrouter", "groq"]) == [
         "gemini",
         "openrouter",
@@ -396,12 +396,48 @@ def test_14_factory_builds_chain_without_keys():
         gemini_api_key="",
         openrouter_api_key="",
         groq_api_key="",
+        qwen_api_key="",
         critic_enabled=True,
     )
     bundle = build_providers(settings)
     assert bundle.using_offline_primary is True
     assert isinstance(bundle.primary, FailoverPrimaryProvider)
     assert len(bundle.primary.providers) == 3
+    assert bundle.critic is None
+
+
+def test_15_critic_order_falls_back_to_qwen():
+    from app.providers.factory import build_critic_provider
+
+    settings = Settings(
+        groq_api_key="",
+        qwen_api_key="sk-test-qwen",
+        critic_enabled=True,
+        critic_provider_order="groq,qwen",
+    )
+    critic = build_critic_provider(settings)
+    assert critic is not None
+    assert critic.name == "qwen"
+    assert settings.critic_configured is True
+
+
+def test_16_factory_includes_qwen_when_ordered():
+    settings = Settings(
+        gemini_api_key="",
+        openrouter_api_key="",
+        groq_api_key="",
+        qwen_api_key="sk-test",
+        primary_provider_order="gemini,openrouter,groq,qwen",
+        critic_enabled=False,
+    )
+    bundle = build_providers(settings)
+    assert [p.name for p in bundle.primary.providers] == [
+        "gemini",
+        "openrouter",
+        "groq",
+        "qwen",
+    ]
+    assert bundle.using_offline_primary is False
     assert bundle.critic is None
 
 

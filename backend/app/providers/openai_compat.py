@@ -264,3 +264,37 @@ class OpenAICompatProvider(ModelProvider):
                 await client.aclose()
 
         raise last_error or ProviderError(ProviderErrorKind.OTHER, f"{self.name} call failed")
+
+
+def build_openai_compat_provider(
+    api_key: str,
+    model: str,
+    *,
+    name: str = "openai_compat",
+    base_url: str,
+    timeout: float = 30.0,
+    max_output_tokens: int = 2048,
+    max_retries: int = 1,
+    extra_headers: dict[str, str] | None = None,
+    client: httpx.AsyncClient | None = None,
+    supports_primary: bool = True,
+    supports_critic: bool = True,
+    supports_top_p: bool = False,
+    supports_json_response_format: bool = True,
+) -> OpenAICompatProvider:
+    """Factory helper for any OpenAI-compatible /chat/completions platform."""
+    return OpenAICompatProvider(
+        name=name,
+        api_key=api_key,
+        model=model,
+        base_url=base_url,
+        timeout=timeout,
+        max_output_tokens=max_output_tokens,
+        max_retries=max_retries,
+        extra_headers=extra_headers,
+        client=client,
+        supports_primary=supports_primary,
+        supports_critic=supports_critic,
+        supports_top_p=supports_top_p,
+        supports_json_response_format=supports_json_response_format,
+    )
