@@ -8,13 +8,19 @@ import { MessageBubble } from "./components/MessageBubble";
 import { AgentPromptModal } from "./components/AgentPromptModal";
 import { ByokModal, CreateProjectModal, SpecModal } from "./components/Modals";
 import { KnowledgeLibrary } from "./components/KnowledgeLibrary";
+import { MobileTabBar, type MobileTab } from "./components/MobileTabBar";
 import { RoiStrip, type RoiDashboard } from "./components/RoiStrip";
+import { SetupWalkthrough } from "./components/SetupWalkthrough";
 import { Sidebar } from "./components/Sidebar";
 import { Welcome } from "./components/Welcome";
 import { useByok } from "./hooks/useByok";
+import { useMediaQuery } from "./hooks/useMediaQuery";
+import { applyNativeChrome } from "./native/bootstrap";
+import { useAndroidBack } from "./native/useAndroidBack";
 import { followUpsFrom, useChat } from "./hooks/useChat";
 import { useFreeTier } from "./hooks/useFreeTier";
 import { useProjects } from "./hooks/useProjects";
+import { useSetupWalkthrough } from "./hooks/useSetupWalkthrough";
 
 type ThemeMode = "dark" | "light";
 
@@ -35,6 +41,8 @@ function App() {
   const [mobileNav, setMobileNav] = useState<"none" | "left" | "right">("none");
   const [theme, setTheme] = useState<ThemeMode>(readTheme);
   const [roi, setRoi] = useState<RoiDashboard | null>(null);
+  const [listReady, setListReady] = useState(false);
+  const phone = useMediaQuery("(max-width: 860px)");
 
   const {
     freeTier,
@@ -79,10 +87,14 @@ function App() {
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
     localStorage.setItem("vibeprompt_theme", theme);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    meta?.setAttribute("content", theme === "dark" ? "#0d0f12" : "#fafafa");
+    void applyNativeChrome(theme);
   }, [theme]);
 
   useEffect(() => {
     if (authLoading) return;
+    setListReady(false);
     const boot = async () => {
       await refreshFreeTier();
       await projectsApi.refreshSkills(Boolean(user));
@@ -90,6 +102,8 @@ function App() {
         await projectsApi.refreshList();
       } catch (e) {
         setError(String(e));
+      } finally {
+        setListReady(true);
       }
       if (user) {
         try {
@@ -106,6 +120,60 @@ function App() {
     void boot();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- boot on auth identity change
   }, [authLoading, user?.id]);
+
+  const setup = useSetupWalkthrough({
+    userId: user?.id,
+    authLoading,
+    projectCount: projectsApi.projects.length,
+    hasOpenProject: Boolean(projectsApi.project),
+    listReady,
+  });
+
+  // Returning users: open the most recent project so sign-in lands in the workbench.
+  useEffect(() => {
+    if (!listReady || !user || projectsApi.project) return;
+    if (setup.phase !== "done") return;
+    const first = projectsApi.projects[0];
+    if (first) void projectsApi.loadProject(first.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- load once when list settles
+  }, [listReady, user?.id, setup.phase, projectsApi.projects, projectsApi.project]);
+
+  useAndroidBack(() => {
+    if (showKnowledge) {
+      setShowKnowledge(false);
+      return true;
+    }
+    if (byok.showByok) {
+      byok.setShowByok(false);
+      return true;
+    }
+    if (setup.phase === "intro") {
+      setup.complete();
+      return true;
+    }
+    if (setup.phase === "workbench") {
+      setup.dismissWorkbench();
+      return true;
+    }
+    if (projectsApi.showCreate) {
+      projectsApi.setShowCreate(false);
+      return true;
+    }
+    if (chat.spec) {
+      chat.setSpec(null);
+      return true;
+    }
+    if (chat.showAgentPrompt) {
+      chat.setShowAgentPrompt(false);
+      chat.setAgentPromptResult(null);
+      return true;
+    }
+    if (mobileNav !== "none") {
+      setMobileNav("none");
+      return true;
+    }
+    return false;
+  });
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -131,6 +199,23 @@ function App() {
   }
 
   const project = projectsApi.project;
+  const phoneTab: MobileTab =
+    mobileNav === "left" ? "projects" : mobileNav === "right" ? "review" : "chat";
+
+  function selectPhoneTab(tab: MobileTab) {
+    if (tab === "chat") {
+      setMobileNav("none");
+      return;
+    }
+    if (tab === "review" && !project) return;
+    setMobileNav((current) =>
+      current === (tab === "projects" ? "left" : "right")
+        ? "none"
+        : tab === "projects"
+          ? "left"
+          : "right",
+    );
+  }
 
   return (
     <div
@@ -256,6 +341,7 @@ function App() {
           <Welcome
             allocated={freeTier?.allocated ?? 20}
             needsAuth={needsAuth}
+            setupMode={setup.phase === "brief"}
             onStart={(brief) => void projectsApi.createFromBrief(brief)}
             onRegister={() => navigate("/signup")}
             onPickExample={projectsApi.openCreateWithExample}
@@ -333,6 +419,16 @@ function App() {
                 </button>
               </div>
             )}
+            {setup.phase === "workbench" && (
+              <SetupWalkthrough
+                phase="workbench"
+                allocated={freeTier?.allocated ?? 20}
+                hasMessages={(project?.messages.length ?? 0) > 0}
+                onStartBrief={setup.startBrief}
+                onSkip={setup.complete}
+                onDismissTip={setup.dismissWorkbench}
+              />
+            )}
 
             <div className="chat" aria-label="Conversation">
               {project.messages.length === 0 && !busy ? (
@@ -398,6 +494,13 @@ function App() {
               onSubmit={(e) => void chat.sendMessage(e)}
             />
           </>
+        )}
+        {phone && (
+          <MobileTabBar
+            active={phoneTab}
+            reviewEnabled={Boolean(project)}
+            onSelect={selectPhoneTab}
+          />
         )}
       </main>
 
@@ -487,6 +590,16 @@ function App() {
         <KnowledgeLibrary
           onClose={() => setShowKnowledge(false)}
           onError={(msg) => setError(msg)}
+        />
+      )}
+
+      {setup.phase === "intro" && (
+        <SetupWalkthrough
+          phase="intro"
+          allocated={freeTier?.allocated ?? 20}
+          onStartBrief={setup.startBrief}
+          onSkip={setup.complete}
+          onDismissTip={setup.dismissWorkbench}
         />
       )}
     </div>

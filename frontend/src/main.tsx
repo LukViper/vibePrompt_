@@ -9,7 +9,10 @@ import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { LoginPage } from "./pages/LoginPage";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage";
 import { SignupPage } from "./pages/SignupPage";
+import { bootstrapNative } from "./native/bootstrap";
 import "./styles/app.css";
+
+void bootstrapNative();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

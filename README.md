@@ -86,31 +86,48 @@ cd frontend
 npm test
 ```
 
-### Android APK (Capacitor)
+### Mobile apps (iOS and Android)
 
-The React SPA is wrapped with Capacitor (`frontend/android/`). The APK talks to your **hosted API** over HTTPS — there is no Vite `/api` proxy on device.
+The same React app ships as a Capacitor native shell: `frontend/android/` and `frontend/ios/`. There is no Vite `/api` proxy on device, so the build must point at a hosted API.
 
-**Prerequisites:** Android Studio (or cmdline-tools + SDK 35), JDK 17+ recommended for Gradle (OpenJDK 21 also works on many setups).
+Phone layouts (width ≤ 860px, including the native shells) use a bottom tab bar — Projects, Chat, Review — with the project list and readiness inspector as drawers. Safe areas, the status bar, and the keyboard are handled in the native shell.
+
+**Prerequisites**
+
+| Platform | Tools |
+|---|---|
+| Android | Android Studio or cmdline-tools + SDK 36, JDK 17+ |
+| iOS | macOS with Xcode 16+ (the Xcode project is in the repo; it cannot be compiled on Linux) |
 
 ```bash
 cd frontend
-# Point at your live API (required for the APK)
+# Required before either native build
 echo 'VITE_API_BASE_URL=https://your-api.example.com/api' > .env
 
-npm run android:sync          # build SPA → copy into android/
-npm run android:open          # opens Android Studio
-# In Android Studio: Build → Build Bundle(s) / APK(s) → Build APK(s)
+npm run android:sync    # build SPA → copy into android/
+npm run android:open    # Android Studio
 # Debug APK: android/app/build/outputs/apk/debug/app-debug.apk
+
+npm run ios:sync        # build SPA → copy into ios/
+npm run ios:open        # Xcode, on a Mac
+# In Xcode: select a simulator or device, then Run
 ```
 
-CLI-only debug APK (with SDK installed and `ANDROID_HOME` set):
+CLI-only debug APK (with `ANDROID_HOME` set):
 
 ```bash
 cd frontend/android
 ./gradlew assembleDebug
 ```
 
-On the API host, add Capacitor’s WebView origin to `CORS_ORIGINS` (typically `https://localhost` with `androidScheme: "https"`). Do not ship a debug APK pointed at `api.example.com` placeholders.
+On the API host, add both WebView origins to `CORS_ORIGINS`:
+
+- Android: `https://localhost`
+- iOS: `capacitor://localhost`
+
+OAuth and password-reset links return through the custom scheme `vibeprompt://auth/callback` and `vibeprompt://auth/reset-password`. Add those redirect URLs in the Supabase Auth settings before using Google or GitHub sign-in inside the app. Email and password sign-in does not need them.
+
+Do not ship a store build pointed at a placeholder API URL.
 
 ### CLI (local readiness gate)
 

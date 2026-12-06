@@ -5,14 +5,36 @@ const config: CapacitorConfig = {
   appName: "VibePrompt",
   webDir: "dist",
   server: {
-    // Production APK loads bundled assets from webDir.
-    // For live-reload against Vite during native debug, temporarily set:
-    //   androidScheme: "https",
-    //   url: "http://10.0.2.2:5173",
+    // Android WebView origin is https://localhost.
+    // iOS WKWebView cannot use https; its origin is capacitor://localhost.
+    // For live-reload against Vite during native debug, temporarily set url.
     androidScheme: "https",
+    iosScheme: "capacitor",
   },
   android: {
     allowMixedContent: false,
+  },
+  ios: {
+    contentInset: "never",
+  },
+  plugins: {
+    SplashScreen: {
+      launchAutoHide: false,
+      backgroundColor: "#0d0f12",
+      androidScaleType: "CENTER_CROP",
+      showSpinner: false,
+      splashFullScreen: true,
+      splashImmersive: true,
+    },
+    StatusBar: {
+      style: "DARK",
+      backgroundColor: "#0d0f12",
+      overlaysWebView: true,
+    },
+    Keyboard: {
+      resize: "native",
+      resizeOnFullScreen: true,
+    },
   },
 };
 

@@ -6,7 +6,7 @@ This document covers two things:
 2. **Adding an API from any platform** — wire a new LLM provider (or any OpenAI-compatible platform) into the provider failover chain.
 
 > Project: **VibePrompt — Invisible Grill** — evidence-driven adversarial project reviewer.
-> Backend: Python/FastAPI (`backend/`). Frontend: React + Vite (`frontend/`). Mobile: Capacitor Android APK (`frontend/android/`).
+> Backend: Python/FastAPI (`backend/`). Frontend: React + Vite (`frontend/`). Mobile: Capacitor iOS and Android (`frontend/ios/`, `frontend/android/`).
 
 ---
 
@@ -20,7 +20,8 @@ This document covers two things:
 | Node.js | 20+ | Frontend |
 | pip / venv | bundled with Python | Backend deps |
 | npm / pnpm | bundled with Node | Frontend deps |
-| Android Studio / SDK 35 + JDK 17+ | optional | Only for building the APK |
+| Android Studio / SDK 36 + JDK 17+ | optional | Android APK / AAB |
+| Xcode 16+ on macOS | optional | iOS build only |
 
 No provider API keys are required to run locally — the backend falls back to an **offline heuristic Grill** (`DEMO_MODE`). Live adversarial review requires at least one provider key (Gemini / OpenRouter / Groq / Qwen).
 
@@ -78,19 +79,21 @@ npx tsc --noEmit
 
 ---
 
-### Android APK (Capacitor)
+### Mobile apps (iOS and Android)
 
-The React SPA is wrapped with Capacitor. The APK talks to your **hosted API** over HTTPS — there is no Vite `/api` proxy on device.
+The React SPA is wrapped with Capacitor for both platforms. The native apps talk to your **hosted API** over HTTPS — there is no Vite `/api` proxy on device. Phone width uses a bottom tab bar (Projects, Chat, Review).
 
 ```bash
 cd frontend
-# Point at your live API (required for the APK)
+# Point at your live API (required for both apps)
 echo 'VITE_API_BASE_URL=https://your-api.example.com/api' > .env
 
 npm run android:sync          # build SPA → copy into android/
 npm run android:open          # opens Android Studio
-# In Android Studio: Build → Build Bundle(s) / APK(s) → Build APK(s)
 # Debug APK: android/app/build/outputs/apk/debug/app-debug.apk
+
+npm run ios:sync              # build SPA → copy into ios/
+npm run ios:open              # opens Xcode (macOS only)
 ```
 
 CLI-only debug APK (with SDK installed and `ANDROID_HOME` set):
@@ -100,7 +103,9 @@ cd frontend/android
 ./gradlew assembleDebug
 ```
 
-On the API host, add Capacitor's WebView origin to `CORS_ORIGINS` (typically `https://localhost` with `androidScheme: "https"`). Do not ship a debug APK pointed at placeholder URLs.
+iOS compilation needs a Mac with Xcode. The Xcode project itself is in `frontend/ios/` and can be synced from any OS.
+
+On the API host, add both WebView origins to `CORS_ORIGINS`: `https://localhost` (Android) and `capacitor://localhost` (iOS). Register `vibeprompt://auth/callback` and `vibeprompt://auth/reset-password` as Supabase redirect URLs so Google, GitHub, and password-reset links return to the app. Do not ship a store build pointed at placeholder URLs.
 
 ---
 

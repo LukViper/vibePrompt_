@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { isNativeApp, NATIVE_AUTH_SCHEME } from "../native/platform";
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const anonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY ||
@@ -34,9 +35,11 @@ export function safeRedirectPath(raw: string | null | undefined, fallback = "/")
 }
 
 export function authCallbackUrl(): string {
+  if (isNativeApp()) return `${NATIVE_AUTH_SCHEME}://auth/callback`;
   return `${window.location.origin}/auth/callback`;
 }
 
 export function passwordResetRedirectUrl(): string {
+  if (isNativeApp()) return `${NATIVE_AUTH_SCHEME}://auth/reset-password`;
   return `${window.location.origin}/auth/reset-password`;
 }

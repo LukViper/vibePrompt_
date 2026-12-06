@@ -30,11 +30,14 @@ frontend/.vite/
 frontend/tsconfig.tsbuildinfo
 *.local
 
-# Android / Capacitor local builds (keep project sources under frontend/android)
+# Android / iOS Capacitor local builds (keep project sources)
 frontend/android/app/build/
 frontend/android/.gradle/
 frontend/android/build/
 frontend/android/local.properties
+frontend/ios/DerivedData/
+frontend/ios/App/Pods/
+frontend/ios/App/App/public
 *.apk
 *.aab
 *.keystore

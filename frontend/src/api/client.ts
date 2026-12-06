@@ -31,7 +31,7 @@ const GUEST_TOKEN_KEY = "vibeprompt_guest_token";
 /** Capacitor WebView has no Vite /api proxy — require an absolute API base. */
 if (Capacitor.isNativePlatform() && !/^https?:\/\//i.test(BASE)) {
   console.error(
-    "[VibePrompt] Set VITE_API_BASE_URL to an absolute https API URL before building the APK " +
+    "[VibePrompt] Set VITE_API_BASE_URL to an absolute https API URL before building the iOS or Android app " +
       `(got "${BASE}"). Example: VITE_API_BASE_URL=https://api.example.com/api`,
   );
 }

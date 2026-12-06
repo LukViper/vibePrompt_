@@ -3,6 +3,8 @@ import { FormEvent, useState } from "react";
 type Props = {
   allocated: number;
   needsAuth: boolean;
+  /** First-login setup: emphasize the brief as the next action. */
+  setupMode?: boolean;
   onStart: (brief: {
     name: string;
     problem: string;
@@ -31,6 +33,7 @@ const EXAMPLES = [
 export function Welcome({
   allocated,
   needsAuth,
+  setupMode = false,
   onStart,
   onRegister,
   onPickExample,
@@ -67,11 +70,15 @@ export function Welcome({
   }
 
   return (
-    <div className="welcome">
-      <h1>Project brief</h1>
+    <div className={`welcome${setupMode ? " welcome-setup" : ""}`}>
+      {setupMode && (
+        <p className="section-label setup-brief-kicker">Step 1 of 2 · First project</p>
+      )}
+      <h1>{setupMode ? "Create your project brief" : "Project brief"}</h1>
       <p className="welcome-lead">
-        Define the problem, target stack, and constraints. VibePrompt will stress-test
-        assumptions before you export an agent spec.
+        {setupMode
+          ? "Fill the fields below (or pick an example). Grill will open a conversation from this brief."
+          : "Define the problem, target stack, and constraints. VibePrompt will stress-test assumptions before you export an agent spec."}
       </p>
 
       <form className="brief-form" onSubmit={handleSubmit}>

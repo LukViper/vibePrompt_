@@ -8,7 +8,9 @@ import {
   type ReactNode,
 } from "react";
 import type { Session, User } from "@supabase/supabase-js";
+import { Browser } from "@capacitor/browser";
 import { api, ensureGuestToken, setToken } from "../api/client";
+import { isNativeApp } from "../native/platform";
 import { authCallbackUrl, getSupabase, passwordResetRedirectUrl, supabaseConfigured } from "../lib/supabase";
 import type { AuthConfigPublic, UserPublic } from "../types";
 
@@ -204,16 +206,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setError(null);
         const sb = getSupabase();
         if (!sb) throw new Error("Supabase is not configured");
-        const { error: err } = await sb.auth.signInWithOAuth({
+        const native = isNativeApp();
+        const { data, error: err } = await sb.auth.signInWithOAuth({
           provider,
           options: {
             redirectTo: authCallbackUrl(),
-            skipBrowserRedirect: false,
+            skipBrowserRedirect: native,
           },
         });
         if (err) {
           setError(err.message);
           throw err;
+        }
+        if (native) {
+          if (!data?.url) {
+            const missing = new Error("OAuth URL was not returned");
+            setError(missing.message);
+            throw missing;
+          }
+          await Browser.open({ url: data.url });
         }
       },
       signInWithGoogleIdToken: async (idToken) => {

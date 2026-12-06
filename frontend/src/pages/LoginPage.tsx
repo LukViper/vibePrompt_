@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { GoogleSignInButton } from "../components/auth/GoogleSignInButton";
 import { safeRedirectPath } from "../lib/supabase";
+import { isNativeApp } from "../native/platform";
 
 export function LoginPage() {
   const auth = useAuth();
@@ -21,8 +22,10 @@ export function LoginPage() {
     const fromApi = (auth.config?.google_client_id || "").trim();
     return fromEnv || fromApi;
   }, [auth.config?.google_client_id]);
-  const showGoogleGis = Boolean(googleClientId);
-  const showSupabaseGoogle = auth.usingSupabase && auth.config?.google_oauth_hint !== false;
+  const nativeApp = isNativeApp();
+  const supabaseGoogle = auth.usingSupabase && auth.config?.google_oauth_hint !== false;
+  const showGoogleGis = Boolean(googleClientId) && !(nativeApp && supabaseGoogle);
+  const showSupabaseGoogle = supabaseGoogle && (nativeApp || !googleClientId);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
