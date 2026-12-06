@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { BrandLogo } from "../components/BrandLogo";
 import { getSupabase, safeRedirectPath } from "../lib/supabase";
 
 export function AuthCallbackPage() {
@@ -55,7 +56,7 @@ export function AuthCallbackPage() {
   return (
     <div className="auth-shell">
       <div className="auth-card">
-        <p className="brand">VibePrompt</p>
+        <BrandLogo variant="full" />
         <h1>Completing sign-in…</h1>
         {error ? (
           <>

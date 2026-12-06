@@ -12,6 +12,12 @@ import { SignupPage } from "./pages/SignupPage";
 import { bootstrapNative } from "./native/bootstrap";
 import "./styles/app.css";
 
+const storedTheme = localStorage.getItem("vibeprompt_theme");
+document.documentElement.setAttribute(
+  "data-theme",
+  storedTheme === "light" ? "light" : "dark",
+);
+
 void bootstrapNative();
 
 createRoot(document.getElementById("root")!).render(

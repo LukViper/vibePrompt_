@@ -10,6 +10,7 @@ import { ByokModal, CreateProjectModal, SpecModal } from "./components/Modals";
 import { KnowledgeLibrary } from "./components/KnowledgeLibrary";
 import { MobileTabBar, type MobileTab } from "./components/MobileTabBar";
 import { RoiStrip, type RoiDashboard } from "./components/RoiStrip";
+import { BrandLogo } from "./components/BrandLogo";
 import { SetupWalkthrough } from "./components/SetupWalkthrough";
 import { Sidebar } from "./components/Sidebar";
 import { Welcome } from "./components/Welcome";
@@ -233,7 +234,9 @@ function App() {
 
       <header className="top-bar">
         <div className="top-bar-crumb">
-          <span className="brand-mark-sm">VP</span>
+          <span className="brand-mark-sm" aria-hidden="true">
+            <BrandLogo variant="mark" alt="" />
+          </span>
           <span className="sep">/</span>
           <span className="title">{project?.name ?? "VibePrompt"}</span>
           {project?.behavioural_mode && (

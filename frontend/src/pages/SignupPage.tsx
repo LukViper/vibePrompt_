@@ -1,6 +1,7 @@
 import { FormEvent, useCallback, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import { BrandLogo } from "../components/BrandLogo";
 import { GoogleSignInButton } from "../components/auth/GoogleSignInButton";
 import { safeRedirectPath } from "../lib/supabase";
 import { isNativeApp } from "../native/platform";
@@ -99,7 +100,7 @@ export function SignupPage() {
     return (
       <div className="auth-shell">
         <div className="auth-card">
-          <p className="brand">VibePrompt</p>
+          <BrandLogo variant="full" />
           <h1>Check your email</h1>
           <p>
             We sent a verification link to <strong>{email}</strong>. Open it to activate your
@@ -116,7 +117,7 @@ export function SignupPage() {
   return (
     <div className="auth-shell">
       <div className="auth-card">
-        <p className="brand">VibePrompt</p>
+        <BrandLogo variant="full" />
         <h1>Create account</h1>
         <p className="muted">Save projects and resume discovery anytime.</p>
 

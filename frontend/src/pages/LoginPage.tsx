@@ -1,6 +1,7 @@
 import { FormEvent, useCallback, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import { BrandLogo } from "../components/BrandLogo";
 import { GoogleSignInButton } from "../components/auth/GoogleSignInButton";
 import { safeRedirectPath } from "../lib/supabase";
 import { isNativeApp } from "../native/platform";
@@ -85,7 +86,7 @@ export function LoginPage() {
   return (
     <div className="auth-shell">
       <div className="auth-card">
-        <p className="brand">VibePrompt</p>
+        <BrandLogo variant="full" />
         <h1>Sign in</h1>
         <p className="muted">Continue building your project plan.</p>
 

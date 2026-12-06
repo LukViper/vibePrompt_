@@ -1,6 +1,7 @@
 import { FormEvent, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import { BrandLogo } from "../components/BrandLogo";
 
 export function ForgotPasswordPage() {
   const auth = useAuth();
@@ -31,7 +32,7 @@ export function ForgotPasswordPage() {
   return (
     <div className="auth-shell">
       <div className="auth-card">
-        <p className="brand">VibePrompt</p>
+        <BrandLogo variant="full" />
         <h1>Reset password</h1>
         {sent ? (
           <>

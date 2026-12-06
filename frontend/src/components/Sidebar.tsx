@@ -1,4 +1,5 @@
 import { UserProfile } from "./auth/UserProfile";
+import { BrandLogo } from "./BrandLogo";
 import type {
   BehaviouralMode,
   FreeTierStatus,
@@ -95,8 +96,9 @@ export function Sidebar({
           className="brand-mark"
           onClick={onToggleCollapse}
           title="Expand sidebar"
+          aria-label="Expand sidebar"
         >
-          VP
+          <BrandLogo variant="mark" />
         </button>
         <button
           type="button"
@@ -124,7 +126,7 @@ export function Sidebar({
     <aside className="sidebar">
       <div className="sidebar-top">
         <div className="brand-row">
-          <p className="brand">VibePrompt</p>
+          <BrandLogo variant="full" />
           {onToggleCollapse && (
             <button
               type="button"

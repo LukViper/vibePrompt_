@@ -1,6 +1,7 @@
 import { FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import { BrandLogo } from "../components/BrandLogo";
 
 export function ResetPasswordPage() {
   const auth = useAuth();
@@ -38,7 +39,7 @@ export function ResetPasswordPage() {
   return (
     <div className="auth-shell">
       <div className="auth-card">
-        <p className="brand">VibePrompt</p>
+        <BrandLogo variant="full" />
         <h1>Choose a new password</h1>
         {done ? (
           <p className="muted">Password updated. Redirecting…</p>

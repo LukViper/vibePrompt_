@@ -294,12 +294,78 @@ a:focus-visible {
 }
 
 .top-bar-crumb .brand-mark-sm {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: var(--ink-faint);
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+}
+
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+  position: relative;
+}
+
+.brand-logo-img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+/* Default (:root / dark): dark-theme logo; light theme swaps. */
+.brand-logo-for-light {
+  display: none;
+}
+
+.brand-logo-for-dark {
+  display: block;
+}
+
+[data-theme="light"] .brand-logo-for-light {
+  display: block;
+}
+
+[data-theme="light"] .brand-logo-for-dark {
+  display: none;
+}
+
+.brand-logo-full {
+  width: min(160px, 100%);
+}
+
+.brand-logo-full .brand-logo-img {
+  width: 100%;
+  height: auto;
+}
+
+.brand-logo-mark {
+  width: 28px;
+  height: 28px;
+}
+
+.brand-logo-mark .brand-logo-img {
+  width: 28px;
+  height: 28px;
+}
+
+.auth-card .brand-logo-full {
+  width: min(180px, 70%);
+  margin-bottom: 0.35rem;
+}
+
+.sidebar .brand-logo-full {
+  width: min(148px, 100%);
+}
+
+.brand-mark .brand-logo-mark {
+  width: 100%;
+  height: 100%;
+}
+
+.brand-mark .brand-logo-mark .brand-logo-img {
+  width: 100%;
+  height: 100%;
 }
 
 .top-bar-crumb .sep {
@@ -393,12 +459,11 @@ a:focus-visible {
   border: 1px solid var(--hairline);
   background: var(--elevated);
   color: var(--ink);
-  font-family: var(--font-mono);
-  font-weight: 600;
-  font-size: 0.6875rem;
+  padding: 2px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
 }
 
 .icon-btn {
@@ -2414,6 +2479,10 @@ html.native .auth-shell {
   color: var(--ink);
   font-weight: 600;
   letter-spacing: -0.02em;
+}
+
+.auth-card .brand-logo {
+  margin: 0 0 0.35rem;
 }
 
 .auth-form {
