@@ -6,7 +6,7 @@ Staging/production packaging for the API (+ optional web UI) as an **evidence-ba
 
 | Surface | Host | Config |
 |---|---|---|
-| API (`/api/*`) | **Render** web service | Root `render.yaml` — Python runtime, `rootDir: backend`, managed Postgres |
+| API (`/api/*`) | **Render** web service | Root `render.yaml` — Docker runtime; `DATABASE_URL` set in the dashboard |
 | SPA | **Vercel** | Root `vercel.json` — builds `frontend/`, publishes `frontend/dist` |
 
 Current API service: [vibeprompt-api.onrender.com](https://vibeprompt-api.onrender.com) → dashboard `srv-dc264c56e07s73b9ksog`.
@@ -15,7 +15,7 @@ Current API service: [vibeprompt-api.onrender.com](https://vibeprompt-api.onrend
 
 1. Commit and push `render.yaml`, then open the Blueprint deeplink:  
    `https://dashboard.render.com/blueprint/new?repo=https://github.com/LukViper/vibePrompt_`
-2. Review services (`vibeprompt-api` + `vibeprompt-db`). Fill Dashboard-only secrets marked `sync: false` (`CORS_ORIGINS`, provider keys, Supabase, etc.). `JWT_SECRET` / `CREDENTIALS_ENCRYPTION_KEY` / `API_SECRET` use `generateValue`.
+2. Review the `vibeprompt-api` service. Fill Dashboard-only secrets marked `sync: false` (`DATABASE_URL`, `CORS_ORIGINS`, provider keys, Supabase, etc.). `JWT_SECRET` / `CREDENTIALS_ENCRYPTION_KEY` / `API_SECRET` use `generateValue`. Use a durable Postgres URL. Render Free Postgres expires after 30 days.
 3. Set `CORS_ORIGINS` to your Vercel HTTPS origin(s), e.g. `https://your-app.vercel.app` (comma-separated; no `*` in production).
 4. Health check: `GET /api/health` (public). After deploy, confirm `https://<service>.onrender.com/api/health`.
 5. Free plan: `/tmp` for uploads/skills (ephemeral). Attach a paid disk later if Knowledge Library persistence is required on Render.

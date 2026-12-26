@@ -3,15 +3,10 @@
 #
 # Apply: https://dashboard.render.com/blueprint/new?repo=https://github.com/LukViper/vibePrompt_
 # Or: push this file, then create/plan Blueprint via Render MCP / CLI.
-
-databases:
-  - name: vibeprompt-db
-    databaseName: vibeprompt
-    user: vibeprompt
-    plan: free
-    region: oregon
-    postgresMajorVersion: "16"
-    ipAllowList: []  # private network only; API connects via fromDatabase
+#
+# Do not provision Render Free Postgres here. That plan expires after 30 days
+# and takes the API down with it. Set DATABASE_URL in the Render dashboard to a
+# durable Postgres URL (Neon Free is the ₹0 option).
 
 services:
   - type: web
@@ -31,10 +26,9 @@ services:
         value: 0.0.0.0
       - key: DATABASE_BACKEND
         value: postgres
+      # Set in the Render dashboard. Do not commit the connection string.
       - key: DATABASE_URL
-        fromDatabase:
-          name: vibeprompt-db
-          property: connectionString
+        sync: false
       - key: DATABASE_PATH
         value: /tmp/vibeprompt.db
       - key: KNOWLEDGE_UPLOAD_DIR

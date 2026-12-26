@@ -429,6 +429,7 @@ def test_16_factory_includes_qwen_when_ordered():
         qwen_api_key="sk-test",
         primary_provider_order="gemini,openrouter,groq,qwen",
         critic_enabled=False,
+        demo_mode=False,
     )
     bundle = build_providers(settings)
     assert [p.name for p in bundle.primary.providers] == [
