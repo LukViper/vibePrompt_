@@ -23,6 +23,9 @@ export function useProjects({
   const [fundingSource, setFundingSource] = useState<string | null>(null);
   const [offlineReview, setOfflineReview] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
+  const [showImport, setShowImport] = useState(false);
+  const [renameTarget, setRenameTarget] = useState<ProjectSummary | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ProjectSummary | null>(null);
   const [newName, setNewName] = useState("");
   const [newObjective, setNewObjective] = useState("");
   const [newMessage, setNewMessage] = useState("");
@@ -132,6 +135,73 @@ export function useProjects({
     setShowCreate(true);
   }
 
+  async function handleImport(body: {
+    transcript: string;
+    name?: string;
+    objective?: string;
+    source?: string;
+  }) {
+    if (!body.transcript.trim()) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await api.importProject({
+        transcript: body.transcript.trim(),
+        name: body.name?.trim() || undefined,
+        objective: body.objective?.trim() || undefined,
+        source: body.source || "other",
+      });
+      setShowImport(false);
+      await refreshList();
+      await loadProject(result.project.id);
+      setReadiness(result.readiness);
+      await refreshFreeTier();
+      return result;
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleRename(name: string) {
+    if (!renameTarget || !name.trim()) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const updated = await api.renameProject(renameTarget.id, name.trim());
+      setRenameTarget(null);
+      await refreshList();
+      if (project?.id === updated.id) {
+        setProject({ ...project, name: updated.name, updated_at: updated.updated_at });
+      }
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (!deleteTarget) return;
+    const id = deleteTarget.id;
+    setBusy(true);
+    setError(null);
+    try {
+      await api.deleteProject(id);
+      setDeleteTarget(null);
+      if (project?.id === id) {
+        setProject(null);
+        setReadiness(null);
+      }
+      await refreshList();
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function clearProjects() {
     setProject(null);
     setProjects([]);
@@ -153,6 +223,12 @@ export function useProjects({
     setOfflineReview,
     showCreate,
     setShowCreate,
+    showImport,
+    setShowImport,
+    renameTarget,
+    setRenameTarget,
+    deleteTarget,
+    setDeleteTarget,
     newName,
     setNewName,
     newObjective,
@@ -169,6 +245,9 @@ export function useProjects({
     handleCreate,
     createFromBrief,
     openCreateWithExample,
+    handleImport,
+    handleRename,
+    handleDelete,
     clearProjects,
   };
 }

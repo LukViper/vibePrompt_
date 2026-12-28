@@ -359,6 +359,17 @@ class ProjectCreate(BaseModel):
     initial_message: str | None = Field(default=None, max_length=16_000)
 
 
+class ProjectRenameRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+
+
+class ProjectImportRequest(BaseModel):
+    transcript: str = Field(min_length=1, max_length=200_000)
+    name: str | None = Field(default=None, max_length=200)
+    objective: str | None = Field(default=None, max_length=8_000)
+    source: str = Field(default="other", max_length=40)
+
+
 class ProjectSummary(BaseModel):
     id: str
     name: str
@@ -438,10 +449,23 @@ class ReadinessResult(BaseModel):
     implementation_ready: bool = False
 
 
+class ProjectImportResult(BaseModel):
+    project: ProjectState
+    extracted_fields: list[str] = Field(default_factory=list)
+    source: str = "other"
+    readiness: ReadinessResult
+
+
 class SpecificationResult(BaseModel):
     readiness: ReadinessResult
     markdown: str
     structured: dict[str, Any]
+
+
+class ChatExportResult(BaseModel):
+    markdown: str
+    filename: str
+    readiness: ReadinessResult
 
 
 class AgentPromptRequest(BaseModel):

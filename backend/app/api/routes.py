@@ -55,6 +55,7 @@ from app.persistence.user_store import UserStore
 from app.projects.models import (
     AgentPromptRequest,
     AgentPromptResult,
+    ChatExportResult,
     ChatRequest,
     ChatResponse,
     ContextUpdateRequest,
@@ -63,6 +64,9 @@ from app.projects.models import (
     Finding,
     FindingUpdateRequest,
     ProjectCreate,
+    ProjectImportRequest,
+    ProjectImportResult,
+    ProjectRenameRequest,
     ProjectState,
     ProjectSummary,
     ReadinessResult,
@@ -512,6 +516,60 @@ async def create_project(
     return project
 
 
+@router.post("/projects/import", response_model=ProjectImportResult)
+async def import_project_from_chat(
+    body: ProjectImportRequest,
+    repo: ProjectRepository = Depends(get_repository),
+    engine: GrillEngine = Depends(get_engine),
+    settings: Settings = Depends(get_settings),
+    store: UserStore = Depends(get_user_store),
+    user: UserRecord | None = Depends(require_user_when_free_tier),
+) -> ProjectImportResult:
+    from app.auth.authorization import require_owner_for_create
+    from app.projects.import_chat import (
+        apply_import,
+        enrich_import_with_provider,
+        extract_import,
+        normalize_source,
+    )
+
+    transcript = body.transcript.strip()
+    if not transcript:
+        raise HTTPException(status_code=422, detail="Paste or upload a chat transcript to import.")
+    extraction = extract_import(
+        transcript,
+        name=body.name,
+        source=body.source,
+        objective=body.objective,
+    )
+    extraction = await enrich_import_with_provider(engine, extraction, transcript)
+    project = ProjectState(
+        name=extraction.name,
+        objective=(extraction.patch.objective or body.objective or "").strip(),
+    )
+    apply_import(project, extraction, transcript)
+    owner_id = require_owner_for_create(user, settings)
+    org_id = None
+    if user is not None:
+        org_id = store.ensure_user_org(user.id, user.email)
+    project = repo.create(project, owner_id=owner_id, org_id=org_id)
+    if org_id:
+        store.emit_audit(
+            org_id=org_id,
+            user_id=user.id if user else None,
+            action="project.import",
+            target_type="project",
+            target_id=project.id,
+            after={"source": normalize_source(body.source), "fields": extraction.extracted_fields},
+        )
+    return ProjectImportResult(
+        project=project,
+        extracted_fields=extraction.extracted_fields,
+        source=normalize_source(body.source),
+        readiness=assess_readiness(project),
+    )
+
+
 @router.get("/projects/{project_id}", response_model=ProjectState)
 def get_project(
     project_id: str,
@@ -520,6 +578,35 @@ def get_project(
     user: UserRecord | None = Depends(require_user_when_free_tier),
 ) -> ProjectState:
     return _assert_project_access(repo, project_id, user, settings)
+
+
+@router.patch("/projects/{project_id}", response_model=ProjectState)
+def rename_project(
+    project_id: str,
+    body: ProjectRenameRequest,
+    repo: ProjectRepository = Depends(get_repository),
+    settings: Settings = Depends(get_settings),
+    store: UserStore = Depends(get_user_store),
+    user: UserRecord | None = Depends(require_user_when_free_tier),
+) -> ProjectState:
+    project = _assert_project_access(repo, project_id, user, settings, store=store)
+    name = body.name.strip()
+    if not name:
+        raise HTTPException(status_code=422, detail="Project name cannot be empty")
+    project.name = name[:200]
+    project.touch()
+    saved = repo.save(project)
+    org_id = repo.get_org_id(project_id) if hasattr(repo, "get_org_id") else None
+    if org_id:
+        store.emit_audit(
+            org_id=org_id,
+            user_id=user.id if user else None,
+            action="project.rename",
+            target_type="project",
+            target_id=project_id,
+            after={"name": saved.name},
+        )
+    return saved
 
 
 @router.delete("/projects/{project_id}")
@@ -736,6 +823,35 @@ def generate_specification(
             },
         )
     return result
+
+
+@router.get("/projects/{project_id}/chat-export", response_model=ChatExportResult)
+def export_project_chat(
+    project_id: str,
+    repo: ProjectRepository = Depends(get_repository),
+    settings: Settings = Depends(get_settings),
+    store: UserStore = Depends(get_user_store),
+    user: UserRecord | None = Depends(require_user_when_free_tier),
+) -> ChatExportResult:
+    from app.auth.authorization import assert_can_export_spec
+    from app.compilation.chat_export import compile_chat_export
+
+    project = assert_can_export_spec(repo, store, project_id, user, settings)
+    payload = compile_chat_export(project)
+    org_id = repo.get_org_id(project_id) if hasattr(repo, "get_org_id") else None
+    if org_id:
+        store.emit_audit(
+            org_id=org_id,
+            user_id=user.id if user else None,
+            action="chat.export",
+            target_type="project",
+            target_id=project_id,
+        )
+    return ChatExportResult(
+        markdown=payload["markdown"],
+        filename=payload["filename"],
+        readiness=assess_readiness(project),
+    )
 
 
 @router.get("/projects/{project_id}/context")

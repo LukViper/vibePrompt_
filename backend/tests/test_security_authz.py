@@ -130,6 +130,7 @@ def test_user_a_cannot_access_user_b_project(tmp_db: str, free_tier: bool):
         ("get", f"/api/projects/{project_id}/context"),
         ("get", f"/api/projects/{project_id}/readiness"),
         ("post", f"/api/projects/{project_id}/specification"),
+        ("get", f"/api/projects/{project_id}/chat-export"),
         ("post", f"/api/projects/{project_id}/agent-prompt"),
         ("post", f"/api/projects/{project_id}/agent-prompt/preview-skills"),
     ):

@@ -40,6 +40,9 @@ type Props = {
   onQueryChange: (q: string) => void;
   onSelectProject: (id: string) => void;
   onNewProject: () => void;
+  onImportProject: () => void;
+  onRenameProject: (project: ProjectSummary) => void;
+  onDeleteProject: (project: ProjectSummary) => void;
   onOpenByok: () => void;
   onLogin: () => void;
   onRegister: () => void;
@@ -64,6 +67,9 @@ export function Sidebar({
   onQueryChange,
   onSelectProject,
   onNewProject,
+  onImportProject,
+  onRenameProject,
+  onDeleteProject,
   onOpenByok,
   onLogin,
   onRegister,
@@ -148,6 +154,14 @@ export function Sidebar({
         >
           New project
         </button>
+        <button
+          className="btn btn-ghost btn-block"
+          type="button"
+          onClick={onImportProject}
+          disabled={needsAuth}
+        >
+          Import AI chat
+        </button>
 
         <label className="search-field">
           <span className="sr-only">Search projects</span>
@@ -167,7 +181,7 @@ export function Sidebar({
             <li className="muted empty-list">No projects yet</li>
           )}
           {filtered.map((p) => (
-            <li key={p.id}>
+            <li key={p.id} className={`project-row ${activeId === p.id ? "active" : ""}`}>
               <button
                 type="button"
                 className={`project-item ${activeId === p.id ? "active" : ""}`}
@@ -178,6 +192,24 @@ export function Sidebar({
                   {p.open_finding_count} open · {p.message_count} msgs
                 </span>
               </button>
+              <div className="project-row-actions">
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  aria-label={`Rename ${p.name}`}
+                  onClick={() => onRenameProject(p)}
+                >
+                  Rename
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  aria-label={`Delete ${p.name}`}
+                  onClick={() => onDeleteProject(p)}
+                >
+                  Delete
+                </button>
+              </div>
             </li>
           ))}
         </ul>

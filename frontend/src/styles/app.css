@@ -669,11 +669,28 @@ a:focus-visible {
   margin: 0;
 }
 
+.project-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-bottom: 0.2rem;
+}
+
+.project-row-actions {
+  display: flex;
+  gap: 0.15rem;
+  padding: 0 0.2rem 0.2rem;
+}
+
+.project-row-actions .btn {
+  font-size: 0.625rem;
+  padding: 0.15rem 0.35rem;
+}
+
 .project-item {
   width: 100%;
   text-align: left;
   padding: 0.5rem 0.55rem;
-  margin-bottom: 0.15rem;
+  margin-bottom: 0;
   border: 1px solid transparent;
 }
 
@@ -1729,6 +1746,43 @@ html.native .auth-shell {
 
 .byok-modal {
   width: min(480px, 100%);
+}
+
+.import-modal {
+  width: min(560px, 100%);
+}
+
+.import-lead {
+  margin: 0 0 0.85rem;
+  font-size: 0.8125rem;
+}
+
+.hint {
+  margin: 0 0 0.75rem;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+.import-actions {
+  flex-wrap: wrap;
+}
+
+.btn-danger {
+  background: var(--blocking);
+  border-color: var(--blocking);
+  color: #fff;
+}
+
+.project-title-actions {
+  display: flex;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+}
+
+.welcome-import {
+  margin: 0.85rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
 }
 
 .byok-key-label-row {
