@@ -10,7 +10,6 @@ import { SelfOrchestrationPanel } from "./components/SelfOrchestrationPanel";
 import { ByokModal, CreateProjectModal, SpecModal } from "./components/Modals";
 import { KnowledgeLibrary } from "./components/KnowledgeLibrary";
 import { MobileTabBar, type MobileTab } from "./components/MobileTabBar";
-import { RoiStrip, type RoiDashboard } from "./components/RoiStrip";
 import { BrandLogo } from "./components/BrandLogo";
 import { SetupWalkthrough } from "./components/SetupWalkthrough";
 import { Sidebar } from "./components/Sidebar";
@@ -43,7 +42,6 @@ function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileNav, setMobileNav] = useState<"none" | "left" | "right">("none");
   const [theme, setTheme] = useState<ThemeMode>(readTheme);
-  const [roi, setRoi] = useState<RoiDashboard | null>(null);
   const [listReady, setListReady] = useState(false);
   const phone = useMediaQuery("(max-width: 860px)");
   const [showSelfOrch, setShowSelfOrch] = useState(false);
@@ -93,7 +91,7 @@ function App() {
     document.documentElement.setAttribute("data-theme", theme);
     localStorage.setItem("vibeprompt_theme", theme);
     const meta = document.querySelector('meta[name="theme-color"]');
-    meta?.setAttribute("content", theme === "dark" ? "#0d0f12" : "#fafafa");
+    meta?.setAttribute("content", theme === "dark" ? "#0b1615" : "#fafafa");
     void applyNativeChrome(theme);
   }, [theme]);
 
@@ -109,17 +107,6 @@ function App() {
         setError(String(e));
       } finally {
         setListReady(true);
-      }
-      if (user) {
-        try {
-          const me = await api.orgMe();
-          const dash = await api.orgRoi(me.org_id);
-          setRoi(dash);
-        } catch {
-          setRoi(null);
-        }
-      } else {
-        setRoi(null);
       }
     };
     void boot();
@@ -250,8 +237,6 @@ function App() {
           Offline heuristic mode — not live adversarial review.
         </div>
       )}
-
-      {user && roi && <RoiStrip roi={roi} />}
 
       <header className="top-bar">
         <div className="top-bar-crumb">

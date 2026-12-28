@@ -17,12 +17,12 @@ Restrained neutrals + semantic status only.
 
 | Token | Value | Role |
 |---|---|---|
-| `--canvas` | `#0D0F12` | App background |
-| `--panel` | `#14171C` | Elevated rails / drawers |
-| `--ink` | `#F3F4F6` | Primary text |
-| `--ink-muted` | `#9CA3AF` | Secondary text |
-| `--ink-faint` | `#6B7280` | Tertiary / labels |
-| `--hairline` | `#232730` | 1px borders |
+| `--canvas` | `#0B1615` | App background |
+| `--panel` | `#0B1615` | Elevated rails / drawers |
+| `--ink` | `#F5F5F5` | Primary text |
+| `--ink-muted` | `#BDBDBD` | Secondary text |
+| `--ink-faint` | `#A3A3A3` | Tertiary / labels |
+| `--hairline` | `#2A3D3A` | 1px borders |
 | `--blocking` | `#EF4444` | High severity / blockers |
 | `--verified` | `#10B981` | Passed / locked OK |
 | `--active` | `#3B82F6` | Selected stage / focus accent |

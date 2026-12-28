@@ -25,7 +25,7 @@ export function BrandLogo({
       : "/vibeprompt-logo-dark.png";
 
   return (
-    <span className={`brand-logo brand-logo-${variant} ${className}`.trim()}>
+    <span className={`brand-logo logo-wrapper brand-logo-${variant} ${className}`.trim()}>
       <img
         className="brand-logo-img brand-logo-for-light"
         src={lightSrc}

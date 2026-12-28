@@ -1,7 +1,7 @@
 import { Capacitor } from "@capacitor/core";
 import { nativeReturnPath } from "./platform";
 
-const DARK = "#0d0f12";
+const DARK = "#0b1615";
 const LIGHT = "#fafafa";
 
 export async function applyNativeChrome(theme: "dark" | "light"): Promise<void> {
