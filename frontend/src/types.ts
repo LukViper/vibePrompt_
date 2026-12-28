@@ -326,6 +326,60 @@ export interface SkillPackage {
   parent_skill_id: string | null;
 }
 
+export type SelfOrchTaskStatus =
+  | "blocked"
+  | "ready"
+  | "waiting_for_result"
+  | "failed_validation"
+  | "rate_limited"
+  | "paused"
+  | "completed";
+
+export type SelfOrchHandoffMode = "manual" | "assisted" | "automatic";
+
+export interface SelfOrchValidation {
+  passed: boolean;
+  score_pct: number;
+  issues: string[];
+  checks: Record<string, boolean>;
+}
+
+export interface SelfOrchTask {
+  id: string;
+  key: string;
+  title: string;
+  goal: string;
+  capability: string;
+  output_kind: string;
+  depends_on: string[];
+  acceptance: string[];
+  worker_id: string;
+  worker_name: string;
+  worker_url: string;
+  prompt: string;
+  status: SelfOrchTaskStatus;
+  result_text: string | null;
+  validation: SelfOrchValidation | null;
+  attempt: number;
+  pause_reason: string | null;
+}
+
+export interface SelfOrchRun {
+  id: string;
+  project_id: string;
+  status: string;
+  force: boolean;
+  planner: string;
+  spec_markdown: string;
+  tasks: SelfOrchTask[];
+  artifacts: { id: string; task_id: string; filename: string; content: string }[];
+  blocked: boolean;
+  block_reasons: string[];
+  readiness: ReadinessResult | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface AcquisitionReport {
   generated_at: string;
   book_count: number;

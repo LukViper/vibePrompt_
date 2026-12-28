@@ -6,6 +6,7 @@ import { Composer } from "./components/Composer";
 import { ContextPanel } from "./components/ContextPanel";
 import { MessageBubble } from "./components/MessageBubble";
 import { AgentPromptModal } from "./components/AgentPromptModal";
+import { SelfOrchestrationPanel } from "./components/SelfOrchestrationPanel";
 import { ByokModal, CreateProjectModal, SpecModal } from "./components/Modals";
 import { KnowledgeLibrary } from "./components/KnowledgeLibrary";
 import { MobileTabBar, type MobileTab } from "./components/MobileTabBar";
@@ -19,6 +20,7 @@ import { useMediaQuery } from "./hooks/useMediaQuery";
 import { applyNativeChrome } from "./native/bootstrap";
 import { useAndroidBack } from "./native/useAndroidBack";
 import { followUpsFrom, useChat } from "./hooks/useChat";
+import type { SelfOrchRun } from "./types";
 import { useFreeTier } from "./hooks/useFreeTier";
 import { useProjects } from "./hooks/useProjects";
 import { useSetupWalkthrough } from "./hooks/useSetupWalkthrough";
@@ -44,6 +46,8 @@ function App() {
   const [roi, setRoi] = useState<RoiDashboard | null>(null);
   const [listReady, setListReady] = useState(false);
   const phone = useMediaQuery("(max-width: 860px)");
+  const [showSelfOrch, setShowSelfOrch] = useState(false);
+  const [selfOrchRun, setSelfOrchRun] = useState<SelfOrchRun | null>(null);
 
   const {
     freeTier,
@@ -200,6 +204,23 @@ function App() {
   }
 
   const project = projectsApi.project;
+
+  useEffect(() => {
+    if (!showSelfOrch || !project) return;
+    let cancelled = false;
+    void api
+      .getSelfOrchestration(project.id)
+      .then((run) => {
+        if (!cancelled) setSelfOrchRun(run);
+      })
+      .catch(() => {
+        if (!cancelled) setSelfOrchRun(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [showSelfOrch, project?.id]);
+
   const phoneTab: MobileTab =
     mobileNav === "left" ? "projects" : mobileNav === "right" ? "review" : "chat";
 
@@ -390,6 +411,26 @@ function App() {
                 >
                   Export Agent Spec
                 </button>
+                <button
+                  className={
+                    projectsApi.readiness?.implementation_ready
+                      ? "btn btn-sm"
+                      : "btn btn-ghost btn-sm"
+                  }
+                  type="button"
+                  onClick={() => {
+                    setSelfOrchRun(null);
+                    setShowSelfOrch(true);
+                  }}
+                  disabled={busy}
+                  title={
+                    projectsApi.readiness?.implementation_ready
+                      ? "Self-Orchestration"
+                      : "Locked until Readiness Gate passes"
+                  }
+                >
+                  Self-Orchestrate
+                </button>
               </div>
             </header>
 
@@ -526,6 +567,10 @@ function App() {
               void chat.updateFinding(id, status, note)
             }
             onExportAgent={chat.openAgentPrompt}
+            onSelfOrchestrate={() => {
+              setSelfOrchRun(null);
+              setShowSelfOrch(true);
+            }}
             onClose={() => {
               setPanelOpen(false);
               setMobileNav("none");
@@ -572,6 +617,126 @@ function App() {
 
       {chat.spec && (
         <SpecModal spec={chat.spec} onClose={() => chat.setSpec(null)} />
+      )}
+
+      {showSelfOrch && project && (
+        <SelfOrchestrationPanel
+          readiness={projectsApi.readiness}
+          busy={busy}
+          run={selfOrchRun}
+          onClose={() => setShowSelfOrch(false)}
+          onStart={async (force, restart = false) => {
+            setBusy(true);
+            try {
+              const run = await api.startSelfOrchestration(project.id, { force, restart });
+              setSelfOrchRun(run);
+              return run;
+            } catch (err) {
+              setError(String(err));
+              throw err;
+            } finally {
+              setBusy(false);
+            }
+          }}
+          onHandoff={async (taskId) => {
+            setBusy(true);
+            try {
+              const run = await api.handoffSelfOrchTask(project.id, taskId);
+              setSelfOrchRun(run);
+              return run;
+            } catch (err) {
+              setError(String(err));
+              throw err;
+            } finally {
+              setBusy(false);
+            }
+          }}
+          onSubmit={async (taskId, content) => {
+            setBusy(true);
+            try {
+              const run = await api.submitSelfOrchResult(project.id, taskId, content);
+              setSelfOrchRun(run);
+              return run;
+            } catch (err) {
+              setError(String(err));
+              throw err;
+            } finally {
+              setBusy(false);
+            }
+          }}
+          onRetry={async (taskId) => {
+            setBusy(true);
+            try {
+              const run = await api.retrySelfOrchTask(project.id, taskId);
+              setSelfOrchRun(run);
+              return run;
+            } catch (err) {
+              setError(String(err));
+              throw err;
+            } finally {
+              setBusy(false);
+            }
+          }}
+          onReroute={async (taskId, workerId) => {
+            setBusy(true);
+            try {
+              const run = await api.rerouteSelfOrchTask(project.id, taskId, workerId);
+              setSelfOrchRun(run);
+              return run;
+            } catch (err) {
+              setError(String(err));
+              throw err;
+            } finally {
+              setBusy(false);
+            }
+          }}
+          onRateLimit={async (taskId) => {
+            setBusy(true);
+            try {
+              const run = await api.rateLimitSelfOrchTask(project.id, taskId);
+              setSelfOrchRun(run);
+              return run;
+            } catch (err) {
+              setError(String(err));
+              throw err;
+            } finally {
+              setBusy(false);
+            }
+          }}
+          onPause={async (taskId) => {
+            setBusy(true);
+            try {
+              setSelfOrchRun(await api.pauseSelfOrchTask(project.id, taskId));
+            } catch (err) {
+              setError(String(err));
+            } finally {
+              setBusy(false);
+            }
+          }}
+          onResume={async (taskId) => {
+            setBusy(true);
+            try {
+              setSelfOrchRun(await api.resumeSelfOrchTask(project.id, taskId));
+            } catch (err) {
+              setError(String(err));
+            } finally {
+              setBusy(false);
+            }
+          }}
+          onDownload={async () => {
+            try {
+              const blob = await api.downloadSelfOrchZip(project.id);
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = `${project.name.replace(/\s+/g, "_")}_self_orch.zip`;
+              a.click();
+              URL.revokeObjectURL(url);
+            } catch (err) {
+              setError(String(err));
+            }
+          }}
+        />
       )}
 
       {chat.showAgentPrompt && project && (

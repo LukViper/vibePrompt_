@@ -91,6 +91,23 @@ describe("ContextPanel finding resolution", () => {
     expect(exportBtns.every((b) => (b as HTMLButtonElement).disabled)).toBe(true);
   });
 
+  it("keeps self-orchestration locked when not ready", () => {
+    render(
+      <ContextPanel
+        readiness={readiness}
+        findings={[]}
+        decisions={[]}
+        techStack={[]}
+        rejectedApproaches={[]}
+        busy={false}
+        onUpdateFinding={vi.fn()}
+        onExportAgent={vi.fn()}
+        onSelfOrchestrate={vi.fn()}
+      />
+    );
+    expect(screen.getByRole("button", { name: /Self-Orchestrate/i })).toBeDisabled();
+  });
+
   it("enables export when implementation ready", () => {
     const ready: ReadinessResult = {
       ready: true,
@@ -120,6 +137,37 @@ describe("ContextPanel finding resolution", () => {
       name: /Export Agent Spec/i,
     })[0];
     expect(exportBtn).toBeEnabled();
+    expect(screen.queryByRole("button", { name: /Self-Orchestrate/i })).not.toBeInTheDocument();
+  });
+
+  it("enables self-orchestration when implementation ready", () => {
+    const ready: ReadinessResult = {
+      ready: true,
+      status: "ready",
+      blockers: [],
+      warnings: [],
+      missing_essentials: [],
+      accepted_risk_summaries: [],
+      unblock_actions: [],
+      score_pct: 100,
+      implementation_ready: true,
+    };
+    const onSelf = vi.fn();
+    render(
+      <ContextPanel
+        readiness={ready}
+        findings={[]}
+        decisions={[]}
+        techStack={["SQLite"]}
+        rejectedApproaches={[]}
+        busy={false}
+        onUpdateFinding={vi.fn()}
+        onExportAgent={vi.fn()}
+        onSelfOrchestrate={onSelf}
+      />
+    );
+    const btn = screen.getByRole("button", { name: /Self-Orchestrate/i });
+    expect(btn).toBeEnabled();
   });
 
   it("shows locked and rejected stack badges", () => {
