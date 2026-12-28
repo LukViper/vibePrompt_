@@ -12,6 +12,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from app.api.knowledge_routes import router as knowledge_router
 from app.api.routes import router
 from app.config import get_settings
+from app.self_orch.routes import router as self_orch_router
 
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
@@ -101,8 +102,10 @@ def create_app(settings=None) -> FastAPI:
     # Canonical versioned API. /api remains an alias during the transition.
     app.include_router(router, prefix="/api/v1")
     app.include_router(knowledge_router, prefix="/api/v1")
+    app.include_router(self_orch_router, prefix="/api/v1")
     app.include_router(router, prefix="/api")
     app.include_router(knowledge_router, prefix="/api")
+    app.include_router(self_orch_router, prefix="/api")
 
     if settings.otel_exporter_otlp_endpoint:
         from app.observability.tracing import init_tracing

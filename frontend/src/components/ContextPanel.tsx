@@ -15,6 +15,7 @@ type Props = {
   busy: boolean;
   onUpdateFinding: (id: string, status: FindingStatus, note?: string) => void;
   onExportAgent: () => void;
+  onSelfOrchestrate?: () => void;
   onClose?: () => void;
 };
 
@@ -158,6 +159,7 @@ export function ContextPanel({
   busy,
   onUpdateFinding,
   onExportAgent,
+  onSelfOrchestrate,
   onClose,
 }: Props) {
   const pct = progressFromReadiness(readiness);
@@ -327,6 +329,28 @@ export function ContextPanel({
             ? "Unlocked — Cursor · Antigravity · Codex"
             : "Disabled until Readiness Gate passes"}
         </p>
+        {onSelfOrchestrate && (
+          <>
+            <button
+              type="button"
+              className={`btn btn-block ${implReady ? "" : "btn-locked"}`}
+              disabled={busy || !implReady}
+              onClick={onSelfOrchestrate}
+              title={
+                implReady
+                  ? "Plan tasks and hand them to worker AIs"
+                  : "Locked until Readiness Gate passes"
+              }
+            >
+              Self-Orchestrate
+            </button>
+            <p className="hint">
+              {implReady
+                ? "Split work across ChatGPT, Claude, Gemini, DeepSeek"
+                : "Disabled until Readiness Gate passes"}
+            </p>
+          </>
+        )}
       </div>
     </aside>
   );

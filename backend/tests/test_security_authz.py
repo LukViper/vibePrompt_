@@ -198,6 +198,32 @@ def test_conversation_and_context_isolated(tmp_db: str):
     )
 
 
+def test_self_orchestration_is_ownership_protected(tmp_db: str):
+    settings = _settings()
+    repo = SQLiteProjectRepository(tmp_db)
+    client, _, _ = _build_client(settings, repo=repo, db_path=tmp_db)
+    a = _register(client, "orch-a@example.com")
+    b = _register(client, "orch-b@example.com")
+    ha = _auth_headers(a["access_token"])
+    hb = _auth_headers(b["access_token"])
+    created = client.post(
+        "/api/projects",
+        headers=ha,
+        json={"name": "OrchProj", "objective": "x"},
+    )
+    pid = created.json()["id"]
+    for method, path in (
+        ("post", f"/api/projects/{pid}/self-orchestration"),
+        ("get", f"/api/projects/{pid}/self-orchestration"),
+        ("get", f"/api/projects/{pid}/self-orchestration/export.zip"),
+    ):
+        if method == "get":
+            res = client.get(path, headers=hb)
+        else:
+            res = client.post(path, headers=hb, json={"force": True})
+        assert res.status_code == 404, f"{method} {path} -> {res.status_code} {res.text}"
+
+
 def test_agent_prompt_export_is_ownership_protected(tmp_db: str):
     settings = _settings()
     repo = SQLiteProjectRepository(tmp_db)

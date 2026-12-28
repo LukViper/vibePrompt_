@@ -20,6 +20,7 @@ import type {
   ReadinessResult,
   SkillPackage,
   SkillSummary,
+  SelfOrchRun,
   SpecificationResult,
   UserPublic,
 } from "../types";
@@ -319,6 +320,57 @@ export const api = {
     ),
   health: () =>
     request<{ status: string; providers: Record<string, unknown> }>("/health"),
+
+  startSelfOrchestration: (id: string, opts?: { force?: boolean; restart?: boolean }) =>
+    request<SelfOrchRun>(`/projects/${id}/self-orchestration`, {
+      method: "POST",
+      body: JSON.stringify({
+        force: opts?.force ?? false,
+        restart: opts?.restart ?? false,
+      }),
+    }),
+  getSelfOrchestration: (id: string) =>
+    request<SelfOrchRun>(`/projects/${id}/self-orchestration`),
+  handoffSelfOrchTask: (id: string, taskId: string) =>
+    request<SelfOrchRun>(`/projects/${id}/self-orchestration/tasks/${taskId}/handoff`, {
+      method: "POST",
+    }),
+  submitSelfOrchResult: (id: string, taskId: string, content: string) =>
+    request<SelfOrchRun>(`/projects/${id}/self-orchestration/tasks/${taskId}/result`, {
+      method: "POST",
+      body: JSON.stringify({ content }),
+    }),
+  retrySelfOrchTask: (id: string, taskId: string) =>
+    request<SelfOrchRun>(`/projects/${id}/self-orchestration/tasks/${taskId}/retry`, {
+      method: "POST",
+    }),
+  rerouteSelfOrchTask: (id: string, taskId: string, workerId?: string) =>
+    request<SelfOrchRun>(`/projects/${id}/self-orchestration/tasks/${taskId}/reroute`, {
+      method: "POST",
+      body: JSON.stringify({ worker_id: workerId ?? null }),
+    }),
+  pauseSelfOrchTask: (id: string, taskId: string) =>
+    request<SelfOrchRun>(`/projects/${id}/self-orchestration/tasks/${taskId}/pause`, {
+      method: "POST",
+    }),
+  resumeSelfOrchTask: (id: string, taskId: string) =>
+    request<SelfOrchRun>(`/projects/${id}/self-orchestration/tasks/${taskId}/resume`, {
+      method: "POST",
+    }),
+  rateLimitSelfOrchTask: (id: string, taskId: string) =>
+    request<SelfOrchRun>(`/projects/${id}/self-orchestration/tasks/${taskId}/rate-limit`, {
+      method: "POST",
+    }),
+  downloadSelfOrchZip: async (id: string) => {
+    await ensureGuestToken();
+    const res = await fetch(`${BASE}/projects/${id}/self-orchestration/export.zip`, {
+      headers: { ...authHeaders() },
+    });
+    if (!res.ok) {
+      throw parseError(res, await res.text());
+    }
+    return res.blob();
+  },
 
   knowledgeCatalog: () => request<CatalogBook[]>("/knowledge/catalog"),
   acquisitionReport: () => request<AcquisitionReport>("/knowledge/acquisition-report"),
