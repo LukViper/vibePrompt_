@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+
+# Authentication and account-recovery pages are not public content.
+Disallow: /login
+Disallow: /signup
+Disallow: /forgot-password
+Disallow: /auth/
+
+Sitemap: https://vibeprompt-lovat.vercel.app/sitemap.xml

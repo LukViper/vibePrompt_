@@ -6,11 +6,29 @@
   "outputDirectory": "frontend/dist",
   "rewrites": [
     {
-      "source": "/((?!api/|google55e3ab4b64125bbf\\.html).*)",
+      "source": "/((?!api/|assets/|robots\\.txt|sitemap\\.xml|google55e3ab4b64125bbf\\.html|favicon\\.png|.*\\.(?:png|jpg|jpeg|gif|svg|ico|webp|txt|xml)$).*)",
       "destination": "/index.html"
     }
   ],
   "headers": [
+    {
+      "source": "/robots.txt",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        }
+      ]
+    },
+    {
+      "source": "/sitemap.xml",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/xml; charset=utf-8"
+        }
+      ]
+    },
     {
       "source": "/assets/(.*)",
       "headers": [
