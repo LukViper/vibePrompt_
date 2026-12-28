@@ -6,7 +6,7 @@
   "outputDirectory": "frontend/dist",
   "rewrites": [
     {
-      "source": "/((?!api/).*)",
+      "source": "/((?!api/|google55e3ab4b64125bbf\\.html).*)",
       "destination": "/index.html"
     }
   ],
