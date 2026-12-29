@@ -13,6 +13,7 @@ type Props = {
   }) => void;
   onRegister: () => void;
   onPickExample: (name: string, idea: string) => void;
+  onImport?: () => void;
 };
 
 const EXAMPLES = [
@@ -37,6 +38,7 @@ export function Welcome({
   onStart,
   onRegister,
   onPickExample,
+  onImport,
 }: Props) {
   const [name, setName] = useState("");
   const [problem, setProblem] = useState("");
@@ -128,6 +130,15 @@ export function Welcome({
           Start project
         </button>
       </form>
+
+      {onImport && (
+        <p className="welcome-import">
+          Already planned this in ChatGPT or another AI?{" "}
+          <button className="text-link" type="button" onClick={onImport}>
+            Import that chat
+          </button>
+        </p>
+      )}
 
       <p className="section-label welcome-examples-label">Or start from an example</p>
       <div className="example-grid">

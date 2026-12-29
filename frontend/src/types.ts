@@ -99,12 +99,27 @@ export interface ProjectSummary {
   updated_at: string;
 }
 
+export type ImportSource = "chatgpt" | "claude" | "gemini" | "deepseek" | "grok" | "other";
+
+export interface ProjectImportResult {
+  project: ProjectState;
+  extracted_fields: string[];
+  source: string;
+  readiness: ReadinessResult;
+}
+
 export interface ReadinessChecklistItem {
   id: string;
   label: string;
   category: string;
   present: boolean;
   detail: string;
+}
+
+export interface ChatExportResult {
+  markdown: string;
+  filename: string;
+  readiness: ReadinessResult;
 }
 
 export interface ReadinessResult {

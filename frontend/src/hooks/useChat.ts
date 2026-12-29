@@ -3,6 +3,7 @@ import { api, type ApiError } from "../api/client";
 import type {
   AgentPromptPreview,
   AgentPromptResult,
+  ChatExportResult,
   CodingAgent,
   FindingStatus,
   FreeTierStatus,
@@ -64,6 +65,7 @@ export function useChat({
 }: Options) {
   const [draft, setDraft] = useState("");
   const [spec, setSpec] = useState<SpecificationResult | null>(null);
+  const [chatExport, setChatExport] = useState<ChatExportResult | null>(null);
   const [showAgentPrompt, setShowAgentPrompt] = useState(false);
   const [agentPromptResult, setAgentPromptResult] =
     useState<AgentPromptResult | null>(null);
@@ -142,6 +144,20 @@ export function useChat({
     }
   }
 
+  async function exportChat() {
+    if (!project) return;
+    setBusy(true);
+    try {
+      const result = await api.exportChat(project.id);
+      setChatExport(result);
+      setReadiness(result.readiness);
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function openAgentPrompt() {
     setAgentPromptResult(null);
     setAgentPromptPreview(null);
@@ -199,6 +215,8 @@ export function useChat({
     setDraft,
     spec,
     setSpec,
+    chatExport,
+    setChatExport,
     showAgentPrompt,
     setShowAgentPrompt,
     agentPromptResult,
@@ -208,6 +226,7 @@ export function useChat({
     sendMessage,
     updateFinding,
     exportSpec,
+    exportChat,
     openAgentPrompt,
     previewAgentSkills,
     generateAgentPrompt,

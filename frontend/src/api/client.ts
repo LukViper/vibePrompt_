@@ -11,10 +11,12 @@ import type {
   AgentPromptResult,
   BehaviouralMode,
   CatalogBook,
+  ChatExportResult,
   ChatResponse,
   Finding,
   FindingStatus,
   FreeTierStatus,
+  ProjectImportResult,
   ProjectState,
   ProjectSummary,
   ReadinessResult,
@@ -253,7 +255,26 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+  importProject: (body: {
+    transcript: string;
+    name?: string;
+    objective?: string;
+    source?: string;
+  }) =>
+    request<ProjectImportResult>("/projects/import", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
   getProject: (id: string) => request<ProjectState>(`/projects/${id}`),
+  renameProject: (id: string, name: string) =>
+    request<ProjectState>(`/projects/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ name }),
+    }),
+  deleteProject: (id: string) =>
+    request<{ deleted: boolean; soft?: boolean }>(`/projects/${id}`, {
+      method: "DELETE",
+    }),
   sendMessage: (id: string, content: string, behavioural_mode?: BehaviouralMode) =>
     request<ChatResponse>(`/projects/${id}/messages`, {
       method: "POST",
@@ -275,6 +296,7 @@ export const api = {
   getReadiness: (id: string) => request<ReadinessResult>(`/projects/${id}/readiness`),
   generateSpec: (id: string) =>
     request<SpecificationResult>(`/projects/${id}/specification`, { method: "POST" }),
+  exportChat: (id: string) => request<ChatExportResult>(`/projects/${id}/chat-export`),
   getContext: (id: string) =>
     request<Record<string, unknown>>(`/projects/${id}/context`),
   updateContext: (id: string, body: Record<string, unknown>) =>

@@ -7,7 +7,15 @@ import { ContextPanel } from "./components/ContextPanel";
 import { MessageBubble } from "./components/MessageBubble";
 import { AgentPromptModal } from "./components/AgentPromptModal";
 import { SelfOrchestrationPanel } from "./components/SelfOrchestrationPanel";
-import { ByokModal, CreateProjectModal, SpecModal } from "./components/Modals";
+import {
+  ByokModal,
+  CreateProjectModal,
+  DeleteProjectModal,
+  ChatExportModal,
+  ImportProjectModal,
+  RenameProjectModal,
+  SpecModal,
+} from "./components/Modals";
 import { KnowledgeLibrary } from "./components/KnowledgeLibrary";
 import { MobileTabBar, type MobileTab } from "./components/MobileTabBar";
 import { BrandLogo } from "./components/BrandLogo";
@@ -151,8 +159,24 @@ function App() {
       projectsApi.setShowCreate(false);
       return true;
     }
+    if (projectsApi.showImport) {
+      projectsApi.setShowImport(false);
+      return true;
+    }
+    if (projectsApi.renameTarget) {
+      projectsApi.setRenameTarget(null);
+      return true;
+    }
+    if (projectsApi.deleteTarget) {
+      projectsApi.setDeleteTarget(null);
+      return true;
+    }
     if (chat.spec) {
       chat.setSpec(null);
+      return true;
+    }
+    if (chat.chatExport) {
+      chat.setChatExport(null);
       return true;
     }
     if (chat.showAgentPrompt) {
@@ -278,14 +302,24 @@ function App() {
             {theme === "dark" ? "Light" : "Dark"}
           </button>
           {project && (
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={() => void chat.exportSpec()}
-              disabled={busy}
-            >
-              Spec
-            </button>
+            <>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => void chat.exportChat()}
+                disabled={busy}
+              >
+                Export chat
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => void chat.exportSpec()}
+                disabled={busy}
+              >
+                Spec
+              </button>
+            </>
           )}
         </div>
       </header>
@@ -315,6 +349,9 @@ function App() {
           onQueryChange={projectsApi.setProjectQuery}
           onSelectProject={(id) => void projectsApi.loadProject(id)}
           onNewProject={() => projectsApi.setShowCreate(true)}
+          onImportProject={() => projectsApi.setShowImport(true)}
+          onRenameProject={(item) => projectsApi.setRenameTarget(item)}
+          onDeleteProject={(item) => projectsApi.setDeleteTarget(item)}
           onOpenByok={() => byok.setShowByok(true)}
           onLogin={() => navigate("/login")}
           onRegister={() => navigate("/signup")}
@@ -354,12 +391,57 @@ function App() {
             onStart={(brief) => void projectsApi.createFromBrief(brief)}
             onRegister={() => navigate("/signup")}
             onPickExample={projectsApi.openCreateWithExample}
+            onImport={() => projectsApi.setShowImport(true)}
           />
         ) : (
           <>
             <header className="main-header">
               <div>
                 <h2>{project.name}</h2>
+                <div className="project-title-actions">
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() =>
+                      projectsApi.setRenameTarget({
+                        id: project.id,
+                        name: project.name,
+                        objective: project.objective,
+                        open_finding_count: 0,
+                        message_count: project.messages.length,
+                        created_at: project.created_at,
+                        updated_at: project.updated_at,
+                      })
+                    }
+                  >
+                    Rename
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() =>
+                      projectsApi.setDeleteTarget({
+                        id: project.id,
+                        name: project.name,
+                        objective: project.objective,
+                        open_finding_count: 0,
+                        message_count: project.messages.length,
+                        created_at: project.created_at,
+                        updated_at: project.updated_at,
+                      })
+                    }
+                  >
+                    Delete
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => void chat.exportChat()}
+                    disabled={busy}
+                  >
+                    Export chat
+                  </button>
+                </div>
                 <p className="muted header-sub">
                   {project.objective ||
                     "No objective yet — assert the problem and stack."}
@@ -564,6 +646,36 @@ function App() {
         </div>
       )}
 
+      {projectsApi.showImport && (
+        <ImportProjectModal
+          busy={busy}
+          onClose={() => projectsApi.setShowImport(false)}
+          onSubmit={(body) => void projectsApi.handleImport(body)}
+        />
+      )}
+
+      {projectsApi.renameTarget && (
+        <RenameProjectModal
+          currentName={projectsApi.renameTarget.name}
+          busy={busy}
+          onClose={() => projectsApi.setRenameTarget(null)}
+          onSubmit={(name) => void projectsApi.handleRename(name)}
+        />
+      )}
+
+      {projectsApi.deleteTarget && (
+        <DeleteProjectModal
+          projectName={projectsApi.deleteTarget.name}
+          busy={busy}
+          onClose={() => projectsApi.setDeleteTarget(null)}
+          onConfirm={() => {
+            setShowSelfOrch(false);
+            setSelfOrchRun(null);
+            void projectsApi.handleDelete();
+          }}
+        />
+      )}
+
       {projectsApi.showCreate && (
         <CreateProjectModal
           name={projectsApi.newName}
@@ -602,6 +714,13 @@ function App() {
 
       {chat.spec && (
         <SpecModal spec={chat.spec} onClose={() => chat.setSpec(null)} />
+      )}
+
+      {chat.chatExport && (
+        <ChatExportModal
+          chatExport={chat.chatExport}
+          onClose={() => chat.setChatExport(null)}
+        />
       )}
 
       {showSelfOrch && project && (
